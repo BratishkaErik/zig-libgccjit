@@ -15,25 +15,6 @@ pub fn build(b: *std.Build) void {
     // set a preferred release mode, allowing the user to decide how to optimize.
     const optimize = b.standardOptimizeOption(.{});
 
-    const exe = b.addExecutable(.{
-        .name = "zig-libgccjit",
-        // In this case the main source file is merely a path, however, in more
-        // complicated build scripts, this could be a generated file.
-        .root_source_file = .{ .path = "src/main.zig" },
-        .target = target,
-        .optimize = optimize,
-    });
-
-    exe.linkLibC();
-    exe.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-    exe.addSystemIncludePath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/include/");
-    exe.linkSystemLibrary("gccjit");
-
-    // This declares intent for the executable to be installed into the
-    // standard location when the user invokes the "install" step (the default
-    // step when running `zig build`).
-    exe.install();
-
     // Creates a step for unit testing.
     const exe_tests = b.addTest(.{
         .root_source_file = .{ .path = "src/main.zig" },
@@ -43,7 +24,6 @@ pub fn build(b: *std.Build) void {
 
     exe_tests.linkLibC();
     exe_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-    exe_tests.addSystemIncludePath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/include/");
     exe_tests.linkSystemLibrary("gccjit");
 
     // Similar to creating the run step earlier, this exposes a `test` step to
@@ -51,4 +31,24 @@ pub fn build(b: *std.Build) void {
     // running the unit tests.
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&exe_tests.run().step);
+
+    const tutorial_1 = b.addExecutable(.{
+        .name = "tutorial_1",
+        .root_source_file = .{ .path = "examples/tutorial_1.zig" },
+        .target = target,
+        .optimize = optimize,
+    });
+
+    tutorial_1.addAnonymousModule("zig-gccjit", .{ .source_file = .{ .path = "src/main.zig" } });
+    tutorial_1.linkLibC();
+    tutorial_1.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
+    tutorial_1.linkSystemLibrary("gccjit");
+
+    tutorial_1.install();
+
+    const tutorial_1_run_cmd = tutorial_1.run();
+    tutorial_1_run_cmd.step.dependOn(b.getInstallStep());
+
+    const tutorial_1_run_step = b.step("run-tutorial-1", "Compile and run Tutorial 1");
+    tutorial_1_run_step.dependOn(&tutorial_1_run_cmd.step);
 }

@@ -45,6 +45,10 @@ pub const GccJitContext = struct {
     pub fn release(self: *const GccJitContext) void {
         c.gcc_jit_context_release(self.c);
     }
+
+    pub fn createNewChildContext(self: *const GccJitContext) GccJitContext {
+        return GccJitContext{.c = c.gcc_jit_context_new_child_context(self.c) orelse unreachable };
+    }
 };
 
 pub const BoolOption = enum(c_uint) {
@@ -57,8 +61,21 @@ pub const GccJitTypes = enum(c_uint) {
     int = c.GCC_JIT_TYPE_INT,
 };
 
+pub const GccJitObject = struct {
+    c: *c.gcc_jit_object,
+
+    pub fn getDebugString(self: *const GccJitObject) []const u8 {
+        const c_string = @ptrCast([*:0]const u8, c.gcc_jit_object_get_debug_string(self.c));
+	return std.mem.span(c_string);
+    }
+};
+
 pub const GccJitType = struct {
     c: *c.gcc_jit_type,
+
+    pub fn asObject(self: *const GccJitType) GccJitObject {
+        return GccJitObject{.c = c.gcc_jit_type_as_object(self.c) orelse unreachable};
+    }
 };
 
 pub const JIT_location = struct {
@@ -161,4 +178,13 @@ pub fn main() void {
 
     ctxt.release();
     result.release();
+}
+
+test "tutorial 2" {
+    var ctxt = try GccJitContext.acquire();
+    const int_type = ctxt.getType(.int);
+
+    //ctxt.release();
+    const obj = int_type.asObject();
+    std.debug.print("obj: {s}", .{obj.getDebugString()});
 }

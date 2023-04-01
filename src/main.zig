@@ -4,12 +4,13 @@ const std = @import("std");
 /// Corresponds to c.gcc_jit_context
 pub const JitContext = opaque {
     pub fn acquire() error{NullContext}!*JitContext {
-        return @ptrCast(*JitContext, c.gcc_jit_context_acquire() orelse return error.NullContext);
+        const c_self = c.gcc_jit_context_acquire();
+        return @ptrCast(*JitContext, c_self orelse return error.NullContext);
     }
 
-    pub extern fn gcc_jit_context_release(ctxt: *JitContext) void;
     pub fn release(self: *JitContext) void {
-        gcc_jit_context_release(self);
+        const c_self = @ptrCast(*c.gcc_jit_context, self);
+        c.gcc_jit_context_release(c_self);
     }
 };
 
@@ -83,6 +84,14 @@ pub const Context = struct {
     pub fn createNewChildContext(self: *const Context) Context {
         return Context{ .c = c.gcc_jit_context_new_child_context(self.c) orelse unreachable };
     }
+
+    pub fn newBinaryOp(self: *const Context, loc: Location, op: BinaryOp, result_type: Type, a: RValue, b: RValue) RValue {
+        const c_location = switch (loc) {
+            .location => loc.location,
+            .no_location => null,
+        };
+        return RValue{ .c = c.gcc_jit_context_new_binary_op(self.c, c_location, @enumToInt(op), result_type.c, a.c, b.c) orelse unreachable };
+    }
 };
 
 pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
@@ -137,6 +146,12 @@ pub const Types = enum(c.enum_gcc_jit_types) {
     int128_t = c.GCC_JIT_TYPE_INT128_T,
 };
 
+pub const BinaryOp = enum(c.enum_gcc_jit_binary_op) {
+    plus = c.GCC_JIT_BINARY_OP_PLUS,
+    minus = c.GCC_JIT_BINARY_OP_MINUS,
+    mult = c.GCC_JIT_BINARY_OP_MULT,
+};
+
 pub const Object = struct {
     c: *c.gcc_jit_object,
 
@@ -184,8 +199,8 @@ pub const FunctionKind = enum(c.enum_gcc_jit_function_kind) {
 pub const Function = struct {
     c: *c.gcc_jit_function,
 
-    pub fn newBlock(self: *const Function, name: ?[:0]const u8) Block {
-        return Block{ .c = c.gcc_jit_function_new_block(self.c, if (name) |n| n.ptr else null) orelse unreachable };
+    pub fn newBlock(self: *const Function, Name: union(enum) { name: [:0]const u8, no_name }) Block {
+        return Block{ .c = c.gcc_jit_function_new_block(self.c, if (Name == .name) Name.name.ptr else null) orelse unreachable };
     }
 };
 
@@ -199,6 +214,10 @@ pub const Block = struct {
     pub fn addEval(self: *const Block, loc: Location, rvalue: RValue) void {
         c.gcc_jit_block_add_eval(self.c, if (loc == .location) loc.location else null, rvalue.c);
     }
+
+    pub fn endWithReturn(self: *const Block, loc: Location, rvalue: RValue) void {
+        c.gcc_jit_block_end_with_return(self.c, if (loc == .location) loc.location else null, rvalue.c);
+    }
 };
 
 pub const Result = struct {
@@ -208,8 +227,8 @@ pub const Result = struct {
         c.gcc_jit_result_release(self.c);
     }
 
-    pub fn getCode(self: *const Result, name: [:0]const u8) error{NullCode}!?*anyopaque {
-        return c.gcc_jit_result_get_code(self.c, name.ptr) orelse return error.NullCode;
+    pub fn getCode(self: *const Result, name: [:0]const u8) error{NullCode}!*anyopaque {
+        return (c.gcc_jit_result_get_code(self.c, name.ptr) orelse error.NullCode);
     }
 };
 

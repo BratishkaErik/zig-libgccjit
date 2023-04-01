@@ -199,7 +199,7 @@ pub const gcc_jit_block = opaque {
     // pub extern fn gcc_jit_block_add_comment(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, text: [*c]const u8) void;
     // pub extern fn gcc_jit_block_end_with_conditional(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, boolval: ?*gcc_jit_rvalue, on_true: ?*gcc_jit_block, on_false: ?*gcc_jit_block) void;
     // pub extern fn gcc_jit_block_end_with_jump(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, target: ?*gcc_jit_block) void;
-    // pub extern fn gcc_jit_block_end_with_return(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, rvalue: ?*gcc_jit_rvalue) void;
+    pub extern fn gcc_jit_block_end_with_return(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
     pub extern fn gcc_jit_block_end_with_void_return(block: *gcc_jit_block, loc: ?*gcc_jit_location) void;
 
     pub extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: ?*gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void; // expr should be integer type, num_cases >= 0
@@ -265,130 +265,130 @@ pub const gcc_jit_extended_asm = opaque {
     // pub extern fn gcc_jit_extended_asm_add_clobber(ext_asm: ?*gcc_jit_extended_asm, victim: [*c]const u8) void;
 };
 
-// pub const GCC_JIT_STR_OPTION_PROGNAME: c_int = 0;
-// pub const GCC_JIT_NUM_STR_OPTIONS: c_int = 1;
+pub const GCC_JIT_NUM_STR_OPTIONS: c_int = 1;
 pub const enum_gcc_jit_str_option = c_uint;
+pub const GCC_JIT_STR_OPTION_PROGNAME: enum_gcc_jit_str_option = 0;
 
-// pub const GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL: c_int = 0;
-// pub const GCC_JIT_NUM_INT_OPTIONS: c_int = 1;
+pub const GCC_JIT_NUM_INT_OPTIONS: c_int = 1;
 pub const enum_gcc_jit_int_option = c_uint;
+pub const GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL: enum_gcc_jit_int_option = 0;
 
-// pub const GCC_JIT_BOOL_OPTION_DEBUGINFO: c_int = 0;
-// pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE: c_int = 1;
-// pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE: c_int = 2;
-pub const GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE: c_int = 3;
-// pub const GCC_JIT_BOOL_OPTION_DUMP_SUMMARY: c_int = 4;
-// pub const GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING: c_int = 5;
-// pub const GCC_JIT_BOOL_OPTION_SELFCHECK_GC: c_int = 6;
-// pub const GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES: c_int = 7;
-// pub const GCC_JIT_NUM_BOOL_OPTIONS: c_int = 8;
+pub const GCC_JIT_NUM_BOOL_OPTIONS: c_int = 8;
 pub const enum_gcc_jit_bool_option = c_uint;
+pub const GCC_JIT_BOOL_OPTION_DEBUGINFO: enum_gcc_jit_bool_option = 0;
+pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE: enum_gcc_jit_bool_option = 1;
+pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE: enum_gcc_jit_bool_option = 2;
+pub const GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE: enum_gcc_jit_bool_option = 3;
+pub const GCC_JIT_BOOL_OPTION_DUMP_SUMMARY: enum_gcc_jit_bool_option = 4;
+pub const GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING: enum_gcc_jit_bool_option = 5;
+pub const GCC_JIT_BOOL_OPTION_SELFCHECK_GC: enum_gcc_jit_bool_option = 6;
+pub const GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES: enum_gcc_jit_bool_option = 7;
 
-// pub const GCC_JIT_OUTPUT_KIND_ASSEMBLER: c_int = 0;
-// pub const GCC_JIT_OUTPUT_KIND_OBJECT_FILE: c_int = 1;
-// pub const GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY: c_int = 2;
-// pub const GCC_JIT_OUTPUT_KIND_EXECUTABLE: c_int = 3;
 pub const enum_gcc_jit_output_kind = c_uint;
+pub const GCC_JIT_OUTPUT_KIND_ASSEMBLER: enum_gcc_jit_output_kind = 0;
+pub const GCC_JIT_OUTPUT_KIND_OBJECT_FILE: enum_gcc_jit_output_kind = 1;
+pub const GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY: enum_gcc_jit_output_kind = 2;
+pub const GCC_JIT_OUTPUT_KIND_EXECUTABLE: enum_gcc_jit_output_kind = 3;
 
-pub const GCC_JIT_TYPE_VOID: c_int = 0;
-pub const GCC_JIT_TYPE_VOID_PTR: c_int = 1;
+pub const enum_gcc_jit_types = c_uint;
+pub const GCC_JIT_TYPE_VOID: enum_gcc_jit_types = 0;
+pub const GCC_JIT_TYPE_VOID_PTR: enum_gcc_jit_types = 1;
 
-pub const GCC_JIT_TYPE_BOOL: c_int = 2;
+pub const GCC_JIT_TYPE_BOOL: enum_gcc_jit_types = 2;
 
-pub const GCC_JIT_TYPE_CHAR: c_int = 3;
-pub const GCC_JIT_TYPE_SIGNED_CHAR: c_int = 4;
-pub const GCC_JIT_TYPE_UNSIGNED_CHAR: c_int = 5;
+pub const GCC_JIT_TYPE_CHAR: enum_gcc_jit_types = 3;
+pub const GCC_JIT_TYPE_SIGNED_CHAR: enum_gcc_jit_types = 4;
+pub const GCC_JIT_TYPE_UNSIGNED_CHAR: enum_gcc_jit_types = 5;
 
-pub const GCC_JIT_TYPE_SHORT: c_int = 6;
-pub const GCC_JIT_TYPE_UNSIGNED_SHORT: c_int = 7;
+pub const GCC_JIT_TYPE_SHORT: enum_gcc_jit_types = 6;
+pub const GCC_JIT_TYPE_UNSIGNED_SHORT: enum_gcc_jit_types = 7;
 
-pub const GCC_JIT_TYPE_INT: c_int = 8;
-pub const GCC_JIT_TYPE_UNSIGNED_INT: c_int = 9;
+pub const GCC_JIT_TYPE_INT: enum_gcc_jit_types = 8;
+pub const GCC_JIT_TYPE_UNSIGNED_INT: enum_gcc_jit_types = 9;
 
-pub const GCC_JIT_TYPE_LONG: c_int = 10;
-pub const GCC_JIT_TYPE_UNSIGNED_LONG: c_int = 11;
-pub const GCC_JIT_TYPE_LONG_LONG: c_int = 12;
-pub const GCC_JIT_TYPE_UNSIGNED_LONG_LONG: c_int = 13;
+pub const GCC_JIT_TYPE_LONG: enum_gcc_jit_types = 10;
+pub const GCC_JIT_TYPE_UNSIGNED_LONG: enum_gcc_jit_types = 11;
+pub const GCC_JIT_TYPE_LONG_LONG: enum_gcc_jit_types = 12;
+pub const GCC_JIT_TYPE_UNSIGNED_LONG_LONG: enum_gcc_jit_types = 13;
 
-pub const GCC_JIT_TYPE_FLOAT: c_int = 14;
-pub const GCC_JIT_TYPE_DOUBLE: c_int = 15;
-pub const GCC_JIT_TYPE_LONG_DOUBLE: c_int = 16;
+pub const GCC_JIT_TYPE_FLOAT: enum_gcc_jit_types = 14;
+pub const GCC_JIT_TYPE_DOUBLE: enum_gcc_jit_types = 15;
+pub const GCC_JIT_TYPE_LONG_DOUBLE: enum_gcc_jit_types = 16;
 
-pub const GCC_JIT_TYPE_CONST_CHAR_PTR: c_int = 17;
+pub const GCC_JIT_TYPE_CONST_CHAR_PTR: enum_gcc_jit_types = 17;
 
 // c lib types
 
-pub const GCC_JIT_TYPE_SIZE_T: c_int = 18;
-pub const GCC_JIT_TYPE_FILE_PTR: c_int = 19;
+pub const GCC_JIT_TYPE_SIZE_T: enum_gcc_jit_types = 18;
+pub const GCC_JIT_TYPE_FILE_PTR: enum_gcc_jit_types = 19;
 
-pub const GCC_JIT_TYPE_COMPLEX_FLOAT: c_int = 20;
-pub const GCC_JIT_TYPE_COMPLEX_DOUBLE: c_int = 21;
-pub const GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE: c_int = 22;
+pub const GCC_JIT_TYPE_COMPLEX_FLOAT: enum_gcc_jit_types = 20;
+pub const GCC_JIT_TYPE_COMPLEX_DOUBLE: enum_gcc_jit_types = 21;
+pub const GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE: enum_gcc_jit_types = 22;
 
-pub const GCC_JIT_TYPE_UINT8_T: c_int = 23;
-pub const GCC_JIT_TYPE_UINT16_T: c_int = 24;
-pub const GCC_JIT_TYPE_UINT32_T: c_int = 25;
-pub const GCC_JIT_TYPE_UINT64_T: c_int = 26;
-pub const GCC_JIT_TYPE_UINT128_T: c_int = 27;
+pub const GCC_JIT_TYPE_UINT8_T: enum_gcc_jit_types = 23;
+pub const GCC_JIT_TYPE_UINT16_T: enum_gcc_jit_types = 24;
+pub const GCC_JIT_TYPE_UINT32_T: enum_gcc_jit_types = 25;
+pub const GCC_JIT_TYPE_UINT64_T: enum_gcc_jit_types = 26;
+pub const GCC_JIT_TYPE_UINT128_T: enum_gcc_jit_types = 27;
 
-pub const GCC_JIT_TYPE_INT8_T: c_int = 28;
-pub const GCC_JIT_TYPE_INT16_T: c_int = 29;
-pub const GCC_JIT_TYPE_INT32_T: c_int = 30;
-pub const GCC_JIT_TYPE_INT64_T: c_int = 31;
-pub const GCC_JIT_TYPE_INT128_T: c_int = 32;
-
-pub const enum_gcc_jit_types = c_uint;
+pub const GCC_JIT_TYPE_INT8_T: enum_gcc_jit_types = 28;
+pub const GCC_JIT_TYPE_INT16_T: enum_gcc_jit_types = 29;
+pub const GCC_JIT_TYPE_INT32_T: enum_gcc_jit_types = 30;
+pub const GCC_JIT_TYPE_INT64_T: enum_gcc_jit_types = 31;
+pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
 
 pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
 
-pub const GCC_JIT_FUNCTION_EXPORTED: c_int = 0;
-pub const GCC_JIT_FUNCTION_INTERNAL: c_int = 1;
-pub const GCC_JIT_FUNCTION_IMPORTED: c_int = 2;
-pub const GCC_JIT_FUNCTION_ALWAYS_INLINE: c_int = 3;
 pub const enum_gcc_jit_function_kind = c_uint;
+pub const GCC_JIT_FUNCTION_EXPORTED: enum_gcc_jit_function_kind = 0;
+pub const GCC_JIT_FUNCTION_INTERNAL: enum_gcc_jit_function_kind = 1;
+pub const GCC_JIT_FUNCTION_IMPORTED: enum_gcc_jit_function_kind = 2;
+pub const GCC_JIT_FUNCTION_ALWAYS_INLINE: enum_gcc_jit_function_kind = 3;
 
-// pub const GCC_JIT_TLS_MODEL_NONE: c_int = 0;
-// pub const GCC_JIT_TLS_MODEL_GLOBAL_DYNAMIC: c_int = 1;
-// pub const GCC_JIT_TLS_MODEL_LOCAL_DYNAMIC: c_int = 2;
-// pub const GCC_JIT_TLS_MODEL_INITIAL_EXEC: c_int = 3;
-// pub const GCC_JIT_TLS_MODEL_LOCAL_EXEC: c_int = 4;
 pub const enum_gcc_jit_tls_model = c_uint;
+pub const GCC_JIT_TLS_MODEL_NONE: enum_gcc_jit_tls_model = 0;
+pub const GCC_JIT_TLS_MODEL_GLOBAL_DYNAMIC: enum_gcc_jit_tls_model = 1;
+pub const GCC_JIT_TLS_MODEL_LOCAL_DYNAMIC: enum_gcc_jit_tls_model = 2;
+pub const GCC_JIT_TLS_MODEL_INITIAL_EXEC: enum_gcc_jit_tls_model = 3;
+pub const GCC_JIT_TLS_MODEL_LOCAL_EXEC: enum_gcc_jit_tls_model = 4;
 
-// pub const GCC_JIT_GLOBAL_EXPORTED: c_int = 0;
-// pub const GCC_JIT_GLOBAL_INTERNAL: c_int = 1;
-// pub const GCC_JIT_GLOBAL_IMPORTED: c_int = 2;
 pub const enum_gcc_jit_global_kind = c_uint;
+
+pub const GCC_JIT_GLOBAL_EXPORTED: enum_gcc_jit_global_kind = 0;
+pub const GCC_JIT_GLOBAL_INTERNAL: enum_gcc_jit_global_kind = 1;
+pub const GCC_JIT_GLOBAL_IMPORTED: enum_gcc_jit_global_kind = 2;
 
 // pub extern fn gcc_jit_global_set_initializer_rvalue(global: ?*gcc_jit_lvalue, init_value: ?*gcc_jit_rvalue) ?*gcc_jit_lvalue;
 // pub extern fn gcc_jit_global_set_initializer(global: ?*gcc_jit_lvalue, blob: ?*const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
 
-// pub const GCC_JIT_UNARY_OP_MINUS: c_int = 0;
-// pub const GCC_JIT_UNARY_OP_BITWISE_NEGATE: c_int = 1;
-// pub const GCC_JIT_UNARY_OP_LOGICAL_NEGATE: c_int = 2;
-// pub const GCC_JIT_UNARY_OP_ABS: c_int = 3;
 pub const enum_gcc_jit_unary_op = c_uint;
+pub const GCC_JIT_UNARY_OP_MINUS: enum_gcc_jit_unary_op = 0;
+pub const GCC_JIT_UNARY_OP_BITWISE_NEGATE: enum_gcc_jit_unary_op = 1;
+pub const GCC_JIT_UNARY_OP_LOGICAL_NEGATE: enum_gcc_jit_unary_op = 2;
+pub const GCC_JIT_UNARY_OP_ABS: enum_gcc_jit_unary_op = 3;
 
-// pub const GCC_JIT_BINARY_OP_PLUS: c_int = 0;
-// pub const GCC_JIT_BINARY_OP_MINUS: c_int = 1;
-// pub const GCC_JIT_BINARY_OP_MULT: c_int = 2;
-// pub const GCC_JIT_BINARY_OP_DIVIDE: c_int = 3;
-// pub const GCC_JIT_BINARY_OP_MODULO: c_int = 4;
-// pub const GCC_JIT_BINARY_OP_BITWISE_AND: c_int = 5;
-// pub const GCC_JIT_BINARY_OP_BITWISE_XOR: c_int = 6;
-// pub const GCC_JIT_BINARY_OP_BITWISE_OR: c_int = 7;
-// pub const GCC_JIT_BINARY_OP_LOGICAL_AND: c_int = 8;
-// pub const GCC_JIT_BINARY_OP_LOGICAL_OR: c_int = 9;
-// pub const GCC_JIT_BINARY_OP_LSHIFT: c_int = 10;
-// pub const GCC_JIT_BINARY_OP_RSHIFT: c_int = 11;
 pub const enum_gcc_jit_binary_op = c_uint;
+pub const GCC_JIT_BINARY_OP_PLUS: enum_gcc_jit_binary_op = 0;
+pub const GCC_JIT_BINARY_OP_MINUS: enum_gcc_jit_binary_op = 1;
+pub const GCC_JIT_BINARY_OP_MULT: enum_gcc_jit_binary_op = 2;
+pub const GCC_JIT_BINARY_OP_DIVIDE: enum_gcc_jit_binary_op = 3;
+pub const GCC_JIT_BINARY_OP_MODULO: enum_gcc_jit_binary_op = 4;
+pub const GCC_JIT_BINARY_OP_BITWISE_AND: enum_gcc_jit_binary_op = 5;
+pub const GCC_JIT_BINARY_OP_BITWISE_XOR: enum_gcc_jit_binary_op = 6;
+pub const GCC_JIT_BINARY_OP_BITWISE_OR: enum_gcc_jit_binary_op = 7;
+pub const GCC_JIT_BINARY_OP_LOGICAL_AND: enum_gcc_jit_binary_op = 8;
+pub const GCC_JIT_BINARY_OP_LOGICAL_OR: enum_gcc_jit_binary_op = 9;
+pub const GCC_JIT_BINARY_OP_LSHIFT: enum_gcc_jit_binary_op = 10;
+pub const GCC_JIT_BINARY_OP_RSHIFT: enum_gcc_jit_binary_op = 11;
 
-// pub const GCC_JIT_COMPARISON_EQ: c_int = 0;
-// pub const GCC_JIT_COMPARISON_NE: c_int = 1;
-// pub const GCC_JIT_COMPARISON_LT: c_int = 2;
-// pub const GCC_JIT_COMPARISON_LE: c_int = 3;
-// pub const GCC_JIT_COMPARISON_GT: c_int = 4;
-// pub const GCC_JIT_COMPARISON_GE: c_int = 5;
 pub const enum_gcc_jit_comparison = c_uint;
+pub const GCC_JIT_COMPARISON_EQ: enum_gcc_jit_comparison = 0;
+pub const GCC_JIT_COMPARISON_NE: enum_gcc_jit_comparison = 1;
+pub const GCC_JIT_COMPARISON_LT: enum_gcc_jit_comparison = 2;
+pub const GCC_JIT_COMPARISON_LE: enum_gcc_jit_comparison = 3;
+pub const GCC_JIT_COMPARISON_GT: enum_gcc_jit_comparison = 4;
+pub const GCC_JIT_COMPARISON_GE: enum_gcc_jit_comparison = 5;
 
 pub usingnamespace gcc_jit_timer;
 /// LIBGCCJIT_ABI_4 #ifdef LIBGCCJIT_HAVE_TIMING_API
@@ -401,9 +401,9 @@ pub const gcc_jit_timer = opaque {
     pub extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *FILE) void;
 };
 
-// pub extern fn gcc_jit_version_major() c_int;
-// pub extern fn gcc_jit_version_minor() c_int;
-// pub extern fn gcc_jit_version_patchlevel() c_int;
+pub extern fn gcc_jit_version_major() c_int;
+pub extern fn gcc_jit_version_minor() c_int;
+pub extern fn gcc_jit_version_patchlevel() c_int;
 
 // pub const LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks = "";
 // pub const LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr = "";

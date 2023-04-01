@@ -32,23 +32,30 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&exe_tests.run().step);
 
-    const tutorial_1 = b.addExecutable(.{
-        .name = "tutorial_1",
-        .root_source_file = .{ .path = "examples/tutorial_1.zig" },
-        .target = target,
-        .optimize = optimize,
-    });
+    const examples_names = .{ "gcc_tutorial_1", "gcc_tutorial_2" };
+    inline for (examples_names) |example_name| {
+        const example = b.addExecutable(.{
+            .name = example_name,
+            .root_source_file = .{ .path = "examples/" ++ example_name ++ ".zig" },
+            .target = target,
+            .optimize = optimize,
+        });
 
-    tutorial_1.addAnonymousModule("zig-gccjit", .{ .source_file = .{ .path = "src/main.zig" } });
-    tutorial_1.linkLibC();
-    tutorial_1.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-    tutorial_1.linkSystemLibrary("gccjit");
+        example.addAnonymousModule("zig-gccjit", .{ .source_file = .{ .path = "src/main.zig" } });
 
-    tutorial_1.install();
+        example.linkLibC();
+        example.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
+        example.linkSystemLibrary("gccjit");
 
-    const tutorial_1_run_cmd = tutorial_1.run();
-    tutorial_1_run_cmd.step.dependOn(b.getInstallStep());
+        example.install();
 
-    const tutorial_1_run_step = b.step("run-tutorial-1", "Compile and run Tutorial 1");
-    tutorial_1_run_step.dependOn(&tutorial_1_run_cmd.step);
+        const example_run_cmd = example.run();
+        example_run_cmd.step.dependOn(b.getInstallStep());
+        if (b.args) |args| {
+            example_run_cmd.addArgs(args);
+        }
+
+        const example_run_step = b.step("run_" ++ example_name, "Compile and run " ++ example_name);
+        example_run_step.dependOn(&example_run_cmd.step);
+    }
 }

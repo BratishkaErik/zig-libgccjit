@@ -32,7 +32,7 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&exe_tests.run().step);
 
-    const examples_names = .{ "gcc_tutorial_1", "gcc_tutorial_2" };
+    const examples_names = .{ "gcc_tutorial_1", "gcc_tutorial_2", "gcc_tutorial_3" };
     inline for (examples_names) |example_name| {
         const example = b.addExecutable(.{
             .name = example_name,

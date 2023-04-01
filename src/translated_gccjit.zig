@@ -62,8 +62,8 @@ pub const gcc_jit_context = opaque {
 
     // pub extern fn gcc_jit_context_new_rvalue_from_int(ctxt: ?*gcc_jit_context, numeric_type: ?*gcc_jit_type, value: c_int) ?*gcc_jit_rvalue;
     // pub extern fn gcc_jit_context_new_rvalue_from_long(ctxt: ?*gcc_jit_context, numeric_type: ?*gcc_jit_type, value: c_long) ?*gcc_jit_rvalue;
-    // pub extern fn gcc_jit_context_zero(ctxt: ?*gcc_jit_context, numeric_type: ?*gcc_jit_type) ?*gcc_jit_rvalue;
-    // pub extern fn gcc_jit_context_one(ctxt: ?*gcc_jit_context, numeric_type: ?*gcc_jit_type) ?*gcc_jit_rvalue;
+    pub extern fn gcc_jit_context_zero(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue; // should be numeric type
+    pub extern fn gcc_jit_context_one(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue; // should be numeric type
     // pub extern fn gcc_jit_context_new_rvalue_from_double(ctxt: ?*gcc_jit_context, numeric_type: ?*gcc_jit_type, value: f64) ?*gcc_jit_rvalue;
     // pub extern fn gcc_jit_context_new_rvalue_from_ptr(ctxt: ?*gcc_jit_context, pointer_type: ?*gcc_jit_type, value: ?*anyopaque) ?*gcc_jit_rvalue;
     // pub extern fn gcc_jit_context_null(ctxt: ?*gcc_jit_context, pointer_type: ?*gcc_jit_type) ?*gcc_jit_rvalue;
@@ -179,7 +179,7 @@ pub const gcc_jit_function = opaque {
 
     pub extern fn gcc_jit_function_new_block(func: *gcc_jit_function, name: ?[*:0]const u8) ?*gcc_jit_block;
 
-    pub extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue; // func kind should be IMPORTED
+    pub extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue; // func kind should not be IMPORTED
 
     pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
 
@@ -194,11 +194,11 @@ pub const gcc_jit_block = opaque {
     pub extern fn gcc_jit_block_get_function(block: *gcc_jit_block) ?*gcc_jit_function;
 
     pub extern fn gcc_jit_block_add_eval(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
-    // pub extern fn gcc_jit_block_add_assignment(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, lvalue: ?*gcc_jit_lvalue, rvalue: ?*gcc_jit_rvalue) void;
-    // pub extern fn gcc_jit_block_add_assignment_op(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, lvalue: ?*gcc_jit_lvalue, op: enum_gcc_jit_binary_op, rvalue: ?*gcc_jit_rvalue) void;
+    pub extern fn gcc_jit_block_add_assignment(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, rvalue: *gcc_jit_rvalue) void;
+    pub extern fn gcc_jit_block_add_assignment_op(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, op: enum_gcc_jit_binary_op, rvalue: *gcc_jit_rvalue) void;
     // pub extern fn gcc_jit_block_add_comment(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, text: [*c]const u8) void;
-    // pub extern fn gcc_jit_block_end_with_conditional(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, boolval: ?*gcc_jit_rvalue, on_true: ?*gcc_jit_block, on_false: ?*gcc_jit_block) void;
-    // pub extern fn gcc_jit_block_end_with_jump(block: ?*gcc_jit_block, loc: ?*gcc_jit_location, target: ?*gcc_jit_block) void;
+    pub extern fn gcc_jit_block_end_with_conditional(block: *gcc_jit_block, loc: ?*gcc_jit_location, boolval: *gcc_jit_rvalue, on_true: *gcc_jit_block, on_false: *gcc_jit_block) void;
+    pub extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void; // should be in same function
     pub extern fn gcc_jit_block_end_with_return(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
     pub extern fn gcc_jit_block_end_with_void_return(block: *gcc_jit_block, loc: ?*gcc_jit_location) void;
 
@@ -225,7 +225,7 @@ pub usingnamespace gcc_jit_lvalue;
 /// child of gcc_jit_rvalue
 pub const gcc_jit_lvalue = opaque {
     // pub extern fn gcc_jit_lvalue_as_object(lvalue: ?*gcc_jit_lvalue) ?*gcc_jit_object;
-    // pub extern fn gcc_jit_lvalue_as_rvalue(lvalue: ?*gcc_jit_lvalue) ?*gcc_jit_rvalue;
+    pub extern fn gcc_jit_lvalue_as_rvalue(lvalue: *gcc_jit_lvalue) ?*gcc_jit_rvalue;
 
     // pub extern fn gcc_jit_lvalue_set_alignment(lvalue: ?*gcc_jit_lvalue, bytes: c_uint) void;
     // pub extern fn gcc_jit_lvalue_get_alignment(lvalue: ?*gcc_jit_lvalue) c_uint;

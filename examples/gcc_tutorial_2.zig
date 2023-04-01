@@ -58,39 +58,32 @@ pub fn main() !void {
     const stdout = std.io.getStdOut().writer();
     const stderr = std.io.getStdErr().writer();
 
-    var ctxt: ?GccJit.Context = null;
-    var result: ?GccJit.Result = null;
-    defer {
-        if (ctxt != null) ctxt.?.release();
-        if (result != null) result.?.release();
-    }
-
     // Get a "context" object for working with the library.
-    ctxt = GccJit.Context.acquire() catch {
-        try stderr.print("NULL ctxt", .{});
-        return error.NullContext;
+    const ctxt = GccJit.Context.acquire() catch {
+        try stderr.writeAll("NULL ctxt");
+        return;
     };
 
     // Set some options on the context.
     // Turn this on to see the code being generated, in assembler form.
-    ctxt.?.setBoolOption(.dump_generated_code, false);
+    ctxt.setBoolOption(.dump_generated_code, false);
 
     // Populate the context.
-    create_code(ctxt.?);
+    create_code(ctxt);
 
     // Compile the code.
-    result = ctxt.?.compile() catch {
-        try stderr.print("NULL result", .{});
+    const result = ctxt.compile() catch {
+        try stderr.writeAll("NULL result");
         return;
     };
+    defer result.release();
 
-    // We're done with the context; we can release it:
-    ctxt.?.release();
-    ctxt = null;
+    //We're done with the context; we can release it:
+    ctxt.release();
 
     // Extract the generated code from "result".
-    const fn_ptr: *anyopaque = result.?.getCode("square") catch {
-        try stderr.print("NULL fn_ptr", .{});
+    const fn_ptr: *anyopaque = result.getCode("square") catch {
+        try stderr.writeAll("NULL fn_ptr");
         return;
     };
 

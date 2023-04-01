@@ -30,7 +30,7 @@ const std = @import("std");
 const GccJit = @import("zig-gccjit");
 
 fn create_code(ctxt: GccJit.Context) void {
-    // Let's try to inject the equivalent of:
+    // Let's try to inject the equivalent of following function:
 
     // C form:
     // void
@@ -64,14 +64,12 @@ fn create_code(ctxt: GccJit.Context) void {
 pub fn main() !void {
     const stderr = std.io.getStdErr().writer();
 
-    var ctxt: GccJit.Context = undefined;
-    var result: GccJit.Result = undefined;
-
     // Get a "context" object for working with the library.
-    ctxt = GccJit.Context.acquire() catch {
-        try stderr.print("NULL ctxt", .{});
+    const ctxt = GccJit.Context.acquire() catch {
+        try stderr.writeAll("NULL ctxt");
         std.os.exit(1);
     };
+    defer ctxt.release();
 
     // Set some options on the context.
     // Turn this on to see the code being generated, in assembler form.
@@ -81,22 +79,20 @@ pub fn main() !void {
     create_code(ctxt);
 
     // Compile the code.
-    result = ctxt.compile() catch {
-        try stderr.print("NULL result", .{});
+    const result = ctxt.compile() catch {
+        try stderr.writeAll("NULL result");
         std.os.exit(1);
     };
+    defer result.release();
 
     // Extract the generated code from "result".
     const fn_type = *const fn ([*:0]const u8) callconv(.C) void;
     const greet: fn_type = @ptrCast(fn_type, result.getCode("greet") catch {
-        try stderr.print("NULL greet", .{});
+        try stderr.writeAll("NULL greet");
         std.os.exit(1);
     });
 
     // Now call the generated function:
     greet("world");
     greet("ZIG!");
-
-    ctxt.release();
-    result.release();
 }

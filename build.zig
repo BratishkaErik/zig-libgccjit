@@ -32,7 +32,7 @@ pub fn build(b: *std.Build) void {
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&exe_tests.run().step);
 
-    const examples_names = .{ "gcc_tutorial_1", "gcc_tutorial_2", "gcc_tutorial_3" };
+    const examples_names = .{ "gcc_tutorial_1", "gcc_tutorial_2", "gcc_tutorial_3", "gcc_tutorial_5" };
     inline for (examples_names) |example_name| {
         const example = b.addExecutable(.{
             .name = example_name,
@@ -41,7 +41,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
         });
 
-        example.addAnonymousModule("zig-gccjit", .{ .source_file = .{ .path = "src/main.zig" } });
+        example.addAnonymousModule("zig-libgccjit", .{ .source_file = .{ .path = "src/main.zig" } });
 
         example.linkLibC();
         example.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");

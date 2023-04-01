@@ -104,6 +104,59 @@ pub const Context = struct {
     pub fn one(self: *const Context, numeric_type: Type) RValue {
         return RValue{ .c = c.gcc_jit_context_one(self.c, numeric_type.c) orelse unreachable };
     }
+
+    pub fn compileToFile(self: *const Context, output_kind: OutputKind, output_path: [:0]const u8) void {
+        c.gcc_jit_context_compile_to_file(self.c, @enumToInt(output_kind), output_path.ptr);
+    }
+
+    pub fn setIntOption(self: *const Context, opt: IntOption, value: c_int) void {
+        c.gcc_jit_context_set_int_option(self.c, @enumToInt(opt), value);
+    }
+
+    pub fn newArrayType(self: *const Context, loc: Location, element_type: Type, num_elements: c_int) Type {
+        return Type{ .c = c.gcc_jit_context_new_array_type(self.c, if (loc == .location) loc.location else null, element_type.c, num_elements) orelse unreachable };
+    }
+
+    pub fn newGlobal(self: *const Context, loc: Location, kind: GlobalKind, global_type: Type, name: [:0]const u8) LValue {
+        return LValue{ .c = c.gcc_jit_context_new_global(self.c, if (loc == .location) loc.location else null, @enumToInt(kind), global_type.c, name.ptr) orelse unreachable };
+    }
+
+    pub fn newLocation(self: *const Context, filename: [:0]const u8, line: c_int, column: c_int) Location {
+        return Location{ .location = c.gcc_jit_context_new_location(self.c, filename.ptr, line, column) orelse return .no_location };
+    }
+
+    pub fn newRvalueFromInt(self: *const Context, numeric_type: Type, value: c_int) RValue {
+        return RValue{ .c = c.gcc_jit_context_new_rvalue_from_int(self.c, numeric_type.c, value) orelse unreachable };
+    }
+
+    pub fn getFirstError(self: *const Context) ?[:0]const u8 {
+        return std.mem.span(c.gcc_jit_context_get_first_error(self.c));
+    }
+
+    pub fn newArrayAccess(self: *const Context, loc: Location, ptr: RValue, index: RValue) LValue {
+        return LValue{ .c = c.gcc_jit_context_new_array_access(self.c, if (loc == .location) loc.location else null, ptr.c, index.c) orelse unreachable };
+    }
+
+    pub fn newCast(self: *const Context, loc: Location, rvalue: RValue, to_type: Type) RValue {
+        return RValue{ .c = c.gcc_jit_context_new_cast(self.c, if (loc == .location) loc.location else null, rvalue.c, to_type.c) orelse unreachable };
+    }
+};
+
+pub const GlobalKind = enum(c.enum_gcc_jit_global_kind) {
+    exported = c.GCC_JIT_GLOBAL_EXPORTED,
+    internal = c.GCC_JIT_GLOBAL_INTERNAL,
+    imported = c.GCC_JIT_GLOBAL_IMPORTED,
+};
+
+pub const IntOption = enum(c.enum_gcc_jit_int_option) {
+    optimization_level = c.GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
+};
+
+pub const OutputKind = enum(c.enum_gcc_jit_output_kind) {
+    assembler = c.GCC_JIT_OUTPUT_KIND_ASSEMBLER,
+    object_file = c.GCC_JIT_OUTPUT_KIND_OBJECT_FILE,
+    dynamic_library = c.GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY,
+    executable = c.GCC_JIT_OUTPUT_KIND_EXECUTABLE,
 };
 
 pub const Comparison = enum(c.enum_gcc_jit_comparison) {
@@ -116,7 +169,14 @@ pub const Comparison = enum(c.enum_gcc_jit_comparison) {
 };
 
 pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
+    debuginfo = c.GCC_JIT_BOOL_OPTION_DEBUGINFO,
+    dump_initial_tree = c.GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE,
+    dump_initial_gimple = c.GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE,
     dump_generated_code = c.GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE,
+    dump_summary = c.GCC_JIT_BOOL_OPTION_DUMP_SUMMARY,
+    dump_everything = c.GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING,
+    selfcheck_gc = c.GCC_JIT_BOOL_OPTION_SELFCHECK_GC,
+    keep_intermediates = c.GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES,
 };
 
 pub const Types = enum(c.enum_gcc_jit_types) {
@@ -187,6 +247,10 @@ pub const Type = struct {
 
     pub fn asObject(self: *const Type) Object {
         return Object{ .c = c.gcc_jit_type_as_object(self.c) orelse unreachable };
+    }
+
+    pub fn getPointer(self: *const Type) Type {
+        return Type{ .c = c.gcc_jit_type_get_pointer(self.c) orelse unreachable };
     }
 };
 
@@ -266,6 +330,10 @@ pub const Block = struct {
 
     pub fn addAssignmentOp(self: *const Block, loc: Location, lvalue: LValue, op: BinaryOp, rvalue: RValue) void {
         c.gcc_jit_block_add_assignment_op(self.c, if (loc == .location) loc.location else null, lvalue.c, @enumToInt(op), rvalue.c);
+    }
+
+    pub fn addComment(self: *const Block, loc: Location, text: [:0]const u8) void {
+        c.gcc_jit_block_add_comment(self.c, if (loc == .location) loc.location else null, text.ptr);
     }
 };
 

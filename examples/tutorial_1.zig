@@ -19,6 +19,7 @@ pub fn create_code(ctxt: GccJit.Context) void {
     block.addEval(.no_location, ctxt.newCall(.no_location, printf_func, &args));
     block.endWithVoidReturn(.no_location);
 }
+
 pub fn main() !void {
     const stderr = std.io.getStdErr().writer();
 
@@ -42,7 +43,7 @@ pub fn main() !void {
     const fn_type = *const fn ([*c]const u8) callconv(.C) void;
     const greet: fn_type = @ptrCast(fn_type, result.getCode("greet") catch {
         try stderr.print("NULL greet", .{});
-        std.os.exit(@as(c_int, 1));
+        std.os.exit(1);
     });
 
     greet("world");

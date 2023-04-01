@@ -1,10 +1,15 @@
 pub const c = @import("translated_gccjit.zig");
 const std = @import("std");
 
+/// Corresponds to c.gcc_jit_context
 pub const JitContext = opaque {
-    //extern fn gcc_jit_context_acquire() ?*JitContext;
     pub fn acquire() error{NullContext}!*JitContext {
         return @ptrCast(*JitContext, c.gcc_jit_context_acquire() orelse return error.NullContext);
+    }
+
+    pub extern fn gcc_jit_context_release(ctxt: *JitContext) void;
+    pub fn release(self: *JitContext) void {
+        gcc_jit_context_release(self);
     }
 };
 
@@ -15,8 +20,8 @@ pub const Context = struct {
         return Type{ .c = c.gcc_jit_context_get_type(self.c, @enumToInt(jit_type)) orelse unreachable };
     }
 
+    /// jit_type should be not-void
     pub fn newParam(self: *const Context, loc: Location, jit_type: Type, name: [:0]const u8) Param {
-        //return Param{ .c = c.gcc_jit_context_new_param(self.c, if (loc == .location) loc.location else null, jit_type.c, name.ptr) orelse unreachable };
         const c_param = switch (loc) {
             Location.location => c.gcc_jit_context_new_param(self.c, loc.location, jit_type.c, name.ptr),
             Location.no_location => c.gcc_jit_context_new_param(self.c, null, jit_type.c, name.ptr),
@@ -61,8 +66,6 @@ pub const Context = struct {
 
     pub fn acquire() error{NullContext}!Context {
         return Context{ .c = @ptrCast(*c.gcc_jit_context, try JitContext.acquire()) };
-        //return Context{ .c = @ptrCast(?*c.gcc_jit_context, JitContext.gcc_jit_context_acquire()) orelse return error.NullContext };
-        //return Context{ .c = c.gcc_jit_context_acquire() orelse return error.NullContext };
     }
 
     pub fn setBoolOption(self: *const Context, option: BoolOption, value: bool) void {
@@ -74,7 +77,7 @@ pub const Context = struct {
     }
 
     pub fn release(self: *const Context) void {
-        c.gcc_jit_context_release(self.c);
+        JitContext.release(@ptrCast(*JitContext, self.c));
     }
 
     pub fn createNewChildContext(self: *const Context) Context {
@@ -82,14 +85,56 @@ pub const Context = struct {
     }
 };
 
-pub const BoolOption = enum(c_uint) {
+pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
     dump_generated_code = c.GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE,
 };
 
-pub const Types = enum(c_uint) {
+pub const Types = enum(c.enum_gcc_jit_types) {
     void = c.GCC_JIT_TYPE_VOID,
-    const_char_ptr = c.GCC_JIT_TYPE_CONST_CHAR_PTR,
+    void_ptr = c.GCC_JIT_TYPE_VOID_PTR,
+
+    bool = c.GCC_JIT_TYPE_BOOL,
+
+    char = c.GCC_JIT_TYPE_CHAR,
+    signed_char = c.GCC_JIT_TYPE_SIGNED_CHAR,
+    unsigned_char = c.GCC_JIT_TYPE_UNSIGNED_CHAR,
+
+    short = c.GCC_JIT_TYPE_SHORT,
+    unsigned_short = c.GCC_JIT_TYPE_UNSIGNED_SHORT,
+
     int = c.GCC_JIT_TYPE_INT,
+    unsigned_int = c.GCC_JIT_TYPE_UNSIGNED_INT,
+
+    long = c.GCC_JIT_TYPE_LONG,
+    unsigned_long = c.GCC_JIT_TYPE_UNSIGNED_LONG,
+    long_long = c.GCC_JIT_TYPE_LONG_LONG,
+    unsigned_long_long = c.GCC_JIT_TYPE_UNSIGNED_LONG_LONG,
+
+    float = c.GCC_JIT_TYPE_FLOAT,
+    double = c.GCC_JIT_TYPE_DOUBLE,
+    long_double = c.GCC_JIT_TYPE_LONG_DOUBLE,
+
+    const_char_ptr = c.GCC_JIT_TYPE_CONST_CHAR_PTR,
+
+    // c lib types
+    size_t = c.GCC_JIT_TYPE_SIZE_T,
+    file_ptr = c.GCC_JIT_TYPE_FILE_PTR,
+
+    complex_float = c.GCC_JIT_TYPE_COMPLEX_FLOAT,
+    complex_double = c.GCC_JIT_TYPE_COMPLEX_DOUBLE,
+    complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
+
+    uint8_t = c.GCC_JIT_TYPE_UINT8_T,
+    uint16_t = c.GCC_JIT_TYPE_UINT16_T,
+    uint32_t = c.GCC_JIT_TYPE_UINT32_T,
+    uint64_t = c.GCC_JIT_TYPE_UINT64_T,
+    uint128_t = c.GCC_JIT_TYPE_UINT128_T,
+
+    int8_t = c.GCC_JIT_TYPE_INT8_T,
+    int16_t = c.GCC_JIT_TYPE_INT16_T,
+    int32_t = c.GCC_JIT_TYPE_INT32_T,
+    int64_t = c.GCC_JIT_TYPE_INT64_T,
+    int128_t = c.GCC_JIT_TYPE_INT128_T,
 };
 
 pub const Object = struct {
@@ -129,9 +174,11 @@ pub const RValue = struct {
     c: *c.gcc_jit_rvalue,
 };
 
-pub const FunctionKind = enum(c_uint) {
+pub const FunctionKind = enum(c.enum_gcc_jit_function_kind) {
     exported = c.GCC_JIT_FUNCTION_EXPORTED,
+    internal = c.GCC_JIT_FUNCTION_INTERNAL,
     imported = c.GCC_JIT_FUNCTION_IMPORTED,
+    always_inline = c.GCC_JIT_FUNCTION_ALWAYS_INLINE,
 };
 
 pub const Function = struct {

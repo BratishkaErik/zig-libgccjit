@@ -29,7 +29,7 @@
 const std = @import("std");
 const GccJit = @import("zig-libgccjit");
 
-fn create_code(ctxt: GccJit.Context) void {
+fn create_code(ctxt: *GccJit.Context) void {
     // Simple sum-of-squares, to test conditionals and looping
 
     // C form:
@@ -53,21 +53,21 @@ fn create_code(ctxt: GccJit.Context) void {
     //     return sum;
     // }
 
-    const the_type: GccJit.Type = ctxt.getType(.int);
-    const return_type: GccJit.Type = the_type;
+    const the_type: *GccJit.Type = ctxt.getType(.int);
+    const return_type: *GccJit.Type = the_type;
 
-    const n: GccJit.Param = ctxt.newParam(.no_location, the_type, "n");
-    const params: [1]GccJit.Param = .{n};
-    const func: GccJit.Function = ctxt.newFunction(.no_location, .exported, return_type, "loop_test", &params, .not_variadic);
+    const n: *GccJit.Param = ctxt.newParam(.no_location, the_type, "n");
+    var params: [1]*GccJit.Param = .{n};
+    const func: *GccJit.Function = ctxt.newFunction(.no_location, .exported, return_type, "loop_test", &params, .not_variadic);
 
     // Build locals:
-    const i: GccJit.LValue = func.newLocal(.no_location, the_type, "i");
-    const sum: GccJit.LValue = func.newLocal(.no_location, the_type, "sum");
+    const i: *GccJit.Lvalue = func.newLocal(.no_location, the_type, "i");
+    const sum: *GccJit.Lvalue = func.newLocal(.no_location, the_type, "sum");
 
-    const b_initial: GccJit.Block = func.newBlock(.{ .name = "initial" });
-    const b_loop_cond: GccJit.Block = func.newBlock(.{ .name = "loop_cond" });
-    const b_loop_body: GccJit.Block = func.newBlock(.{ .name = "loop_body" });
-    const b_after_loop: GccJit.Block = func.newBlock(.{ .name = "after_loop" });
+    const b_initial: *GccJit.Block = func.newBlock(.{ .name = "initial" });
+    const b_loop_cond: *GccJit.Block = func.newBlock(.{ .name = "loop_cond" });
+    const b_loop_body: *GccJit.Block = func.newBlock(.{ .name = "loop_body" });
+    const b_after_loop: *GccJit.Block = func.newBlock(.{ .name = "after_loop" });
 
     // sum = 0;
     b_initial.addAssignment(.no_location, sum, ctxt.zero(the_type));
@@ -97,7 +97,7 @@ pub fn main() !void {
     const stderr = std.io.getStdErr().writer();
 
     // Get a "context" object for working with the library.
-    const ctxt = GccJit.Context.acquire() catch {
+    const ctxt: *GccJit.Context = GccJit.Context.acquire() catch {
         try stderr.writeAll("NULL ctxt");
         return;
     };
@@ -111,7 +111,7 @@ pub fn main() !void {
     create_code(ctxt);
 
     // Compile the code.
-    const result = ctxt.compile() catch {
+    const result: *GccJit.Result = ctxt.compile() catch {
         try stderr.writeAll("NULL result");
         return;
     };

@@ -11,13 +11,13 @@ const GccJit = @import("zig-libgccjit");
 //      }
 // */
 
-fn make_main(ctxt: GccJit.Context) GccJit.Function {
-    const int_type: GccJit.Type = ctxt.getType(.int);
+fn make_main(ctxt: *GccJit.Context) *GccJit.Function {
+    const int_type: *GccJit.Type = ctxt.getType(.int);
     const param_argc = ctxt.newParam(.no_location, int_type, "argc");
-    const char_ptr_ptr_type: GccJit.Type = ctxt.getType(.char).getPointer().getPointer();
-    const param_argv: GccJit.Param = ctxt.newParam(.no_location, char_ptr_ptr_type, "argv");
-    const params: [2]GccJit.Param = .{ param_argc, param_argv };
-    const func_main: GccJit.Function = ctxt.newFunction(.no_location, .exported, int_type, "main", &params, .not_variadic);
+    const char_ptr_ptr_type: *GccJit.Type = ctxt.getType(.char).getPointer().getPointer();
+    const param_argv: *GccJit.Param = ctxt.newParam(.no_location, char_ptr_ptr_type, "argv");
+    var params: [2]*GccJit.Param = .{ param_argc, param_argv };
+    const func_main: *GccJit.Function = ctxt.newFunction(.no_location, .exported, int_type, "main", &params, .not_variadic);
     return func_main;
 }
 
@@ -28,30 +28,30 @@ const bf_compiler = struct {
     line: c_int,
     column: c_int,
 
-    ctxt: GccJit.Context,
+    ctxt: *GccJit.Context,
 
-    void_type: GccJit.Type,
-    int_type: GccJit.Type,
-    byte_type: GccJit.Type,
-    array_type: GccJit.Type,
+    void_type: *GccJit.Type,
+    int_type: *GccJit.Type,
+    byte_type: *GccJit.Type,
+    array_type: *GccJit.Type,
 
-    func_getchar: GccJit.Function,
-    func_putchar: GccJit.Function,
+    func_getchar: *GccJit.Function,
+    func_putchar: *GccJit.Function,
 
-    func: GccJit.Function,
-    curblock: GccJit.Block,
+    func: *GccJit.Function,
+    curblock: *GccJit.Block,
 
-    int_zero: GccJit.RValue,
-    int_one: GccJit.RValue,
-    byte_zero: GccJit.RValue,
-    byte_one: GccJit.RValue,
-    data_cells: GccJit.LValue,
-    idx: GccJit.LValue,
+    int_zero: *GccJit.Rvalue,
+    int_one: *GccJit.Rvalue,
+    byte_zero: *GccJit.Rvalue,
+    byte_one: *GccJit.Rvalue,
+    data_cells: *GccJit.Lvalue,
+    idx: *GccJit.Lvalue,
 
     num_open_parens: u8, // actually c_int but we have MAX_OPEN_PARENS equal to 16 so...
-    paren_test: [MAX_OPEN_PARENS]GccJit.Block,
-    paren_body: [MAX_OPEN_PARENS]GccJit.Block,
-    paren_after: [MAX_OPEN_PARENS]GccJit.Block,
+    paren_test: [MAX_OPEN_PARENS]*GccJit.Block,
+    paren_body: [MAX_OPEN_PARENS]*GccJit.Block,
+    paren_after: [MAX_OPEN_PARENS]*GccJit.Block,
 };
 
 /// Bail out, with a message on stderr.
@@ -61,12 +61,12 @@ fn fatal_error(bfc: *const bf_compiler, msg: [:0]const u8) noreturn {
 }
 
 /// Get "data_cells[idx]" as an lvalue.
-fn bf_get_current_data(bfc: *const bf_compiler, loc: GccJit.Location) GccJit.LValue {
+fn bf_get_current_data(bfc: *const bf_compiler, loc: GccJit.Location) *GccJit.Lvalue {
     return bfc.ctxt.newArrayAccess(loc, bfc.data_cells.asRvalue(), bfc.idx.asRvalue());
 }
 
 /// Get "data_cells[idx] == 0" as a boolean rvalue.
-fn bf_current_data_is_zero(bfc: *const bf_compiler, loc: GccJit.Location) GccJit.RValue {
+fn bf_current_data_is_zero(bfc: *const bf_compiler, loc: GccJit.Location) *GccJit.Rvalue {
     return bfc.ctxt.newComparison(loc, .equals, bf_get_current_data(bfc, loc).asRvalue(), bfc.byte_zero);
 }
 
@@ -77,8 +77,8 @@ fn bf_compile_char(bfc: *bf_compiler, ch: u8) void {
     // Turn this on to trace execution, by injecting putchar ()
     // of each source char.
     if (false) {
-        const arg: GccJit.RValue = bfc.ctxt.newRvalueFromInt(bfc.int_type, ch);
-        const call: GccJit.RValue = bfc.ctxt.newCall(loc, bfc.func_putchar, &.{arg});
+        const arg: *GccJit.Rvalue = bfc.ctxt.newRvalueFromInt(bfc.int_type, ch);
+        const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_putchar, &[_]*GccJit.Rvalue{arg});
         bfc.curblock.addEval(loc, call);
     }
 
@@ -104,22 +104,22 @@ fn bf_compile_char(bfc: *bf_compiler, ch: u8) void {
         },
 
         '.' => {
-            const arg: GccJit.RValue = bfc.ctxt.newCast(loc, bf_get_current_data(bfc, loc).asRvalue(), bfc.int_type);
-            const call: GccJit.RValue = bfc.ctxt.newCall(loc, bfc.func_putchar, &.{arg});
+            const arg: *GccJit.Rvalue = bfc.ctxt.newCast(loc, bf_get_current_data(bfc, loc).asRvalue(), bfc.int_type);
+            const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_putchar, &[_]*GccJit.Rvalue{arg});
             bfc.curblock.addComment(loc, "'.': putchar ((int)data[idx]);");
             bfc.curblock.addEval(loc, call);
         },
 
         ',' => {
-            const call: GccJit.RValue = bfc.ctxt.newCall(loc, bfc.func_getchar, &.{});
+            const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_getchar, &.{});
             bfc.curblock.addComment(loc, "',': data[idx] = (unsigned char)getchar ();");
             bfc.curblock.addAssignment(loc, bf_get_current_data(bfc, loc), bfc.ctxt.newCast(loc, call, bfc.byte_type));
         },
 
         '[' => {
-            const loop_test: GccJit.Block = bfc.func.newBlock(.no_name);
-            const on_zero: GccJit.Block = bfc.func.newBlock(.no_name);
-            const on_non_zero: GccJit.Block = bfc.func.newBlock(.no_name);
+            const loop_test: *GccJit.Block = bfc.func.newBlock(.no_name);
+            const on_zero: *GccJit.Block = bfc.func.newBlock(.no_name);
+            const on_non_zero: *GccJit.Block = bfc.func.newBlock(.no_name);
 
             if (bfc.num_open_parens == MAX_OPEN_PARENS)
                 fatal_error(bfc, "too many open parens");
@@ -159,7 +159,7 @@ fn bf_compile_char(bfc: *bf_compiler, ch: u8) void {
 
 /// Compile the given .bf file into a gcc_jit_context, containing a
 /// single "main" function suitable for compiling into an executable.
-fn bf_compile(filename: [:0]const u8) GccJit.Context {
+fn bf_compile(filename: [:0]const u8) *GccJit.Context {
     const cwd = std.fs.cwd();
 
     var bfc: bf_compiler = undefined;
@@ -189,8 +189,8 @@ fn bf_compile(filename: [:0]const u8) GccJit.Context {
 
     bfc.func_getchar = bfc.ctxt.newFunction(.no_location, .imported, bfc.int_type, "getchar", &.{}, .not_variadic);
 
-    const param_c: GccJit.Param = bfc.ctxt.newParam(.no_location, bfc.int_type, "c");
-    bfc.func_putchar = bfc.ctxt.newFunction(.no_location, .imported, bfc.void_type, "putchar", &.{param_c}, .not_variadic);
+    const param_c: *GccJit.Param = bfc.ctxt.newParam(.no_location, bfc.int_type, "c");
+    bfc.func_putchar = bfc.ctxt.newFunction(.no_location, .imported, bfc.void_type, "putchar", &[_]*GccJit.Param{param_c}, .not_variadic);
 
     bfc.func = make_main(bfc.ctxt);
     bfc.curblock = bfc.func.newBlock(.{ .name = "initial" });
@@ -233,7 +233,7 @@ pub fn main() !void {
 
     const input_file: [:0]const u8 = args[1];
     const output_file: [:0]const u8 = args[2];
-    const ctxt: GccJit.Context = bf_compile(input_file);
+    const ctxt: *GccJit.Context = bf_compile(input_file);
 
     ctxt.compileToFile(.executable, output_file);
 

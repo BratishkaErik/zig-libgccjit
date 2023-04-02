@@ -29,7 +29,7 @@
 const std = @import("std");
 const GccJit = @import("zig-libgccjit");
 
-fn create_code(ctxt: GccJit.Context) void {
+fn create_code(ctxt: *GccJit.Context) void {
     // Let's try to inject the equivalent of following function:
 
     // C form:
@@ -44,18 +44,18 @@ fn create_code(ctxt: GccJit.Context) void {
     //    printf("hello %s\n", name);
     // }
 
-    const void_type: GccJit.Type = ctxt.getType(.void);
-    const const_char_ptr_type: GccJit.Type = ctxt.getType(.const_char_ptr);
-    const param_name: GccJit.Param = ctxt.newParam(.no_location, const_char_ptr_type, "name");
-    const func: GccJit.Function = ctxt.newFunction(.no_location, .exported, void_type, "greet", &.{param_name}, .not_variadic);
+    const void_type: *GccJit.Type = ctxt.getType(.void);
+    const const_char_ptr_type: *GccJit.Type = ctxt.getType(.const_char_ptr);
+    const param_name: *GccJit.Param = ctxt.newParam(.no_location, const_char_ptr_type, "name");
+    const func: *GccJit.Function = ctxt.newFunction(.no_location, .exported, void_type, "greet", &[_]*GccJit.Param{param_name}, .not_variadic);
 
-    const param_format: GccJit.Param = ctxt.newParam(.no_location, const_char_ptr_type, "format");
-    const printf_func: GccJit.Function = ctxt.newFunction(.no_location, .imported, ctxt.getType(.int), "printf", &.{param_format}, .variadic);
-    var args: [2]GccJit.RValue = undefined;
+    const param_format: *GccJit.Param = ctxt.newParam(.no_location, const_char_ptr_type, "format");
+    const printf_func: *GccJit.Function = ctxt.newFunction(.no_location, .imported, ctxt.getType(.int), "printf", &[_]*GccJit.Param{param_format}, .variadic);
+    var args: [2]*GccJit.Rvalue = undefined;
     args[0] = ctxt.newStringLiteral("hello %s\n");
     args[1] = param_name.asRvalue();
 
-    const block: GccJit.Block = func.newBlock(.no_name);
+    const block: *GccJit.Block = func.newBlock(.no_name);
 
     block.addEval(.no_location, ctxt.newCall(.no_location, printf_func, &args));
     block.endWithVoidReturn(.no_location);

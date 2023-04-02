@@ -67,7 +67,7 @@ fn bf_get_current_data(bfc: *const bf_compiler, loc: GccJit.Location) GccJit.LVa
 
 /// Get "data_cells[idx] == 0" as a boolean rvalue.
 fn bf_current_data_is_zero(bfc: *const bf_compiler, loc: GccJit.Location) GccJit.RValue {
-    return bfc.ctxt.newComparison(loc, .eq, bf_get_current_data(bfc, loc).asRvalue(), bfc.byte_zero);
+    return bfc.ctxt.newComparison(loc, .equals, bf_get_current_data(bfc, loc).asRvalue(), bfc.byte_zero);
 }
 
 /// Compile one bf character.

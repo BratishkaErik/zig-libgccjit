@@ -23,11 +23,7 @@ pub const Context = struct {
 
     /// jit_type should be not-void
     pub fn newParam(self: *const Context, loc: Location, jit_type: Type, name: [:0]const u8) Param {
-        const c_param = switch (loc) {
-            Location.location => c.gcc_jit_context_new_param(self.c, loc.location, jit_type.c, name.ptr),
-            Location.no_location => c.gcc_jit_context_new_param(self.c, null, jit_type.c, name.ptr),
-        };
-        return Param{ .c = c_param };
+        return Param{ .c = c.gcc_jit_context_new_param(self.c, loc.toC(), jit_type.c, name.ptr) orelse unreachable };
     }
 
     const Variadic = enum(u1) {
@@ -41,11 +37,7 @@ pub const Context = struct {
         const c_params_slice = @ptrCast([]*c.gcc_jit_param, @constCast(params));
         const c_params = c_params_slice.ptr;
 
-        const c_function = switch (loc) {
-            Location.location => c.gcc_jit_context_new_function(self.c, loc.location, @enumToInt(kind), return_type.c, name.ptr, @intCast(c_int, params.len), c_params, @enumToInt(is_variadic)),
-            Location.no_location => c.gcc_jit_context_new_function(self.c, null, @enumToInt(kind), return_type.c, name.ptr, @intCast(c_int, params.len), c_params, @enumToInt(is_variadic)),
-        } orelse unreachable;
-        return Function{ .c = c_function };
+        return Function{ .c = c.gcc_jit_context_new_function(self.c, loc.toC(), @enumToInt(kind), return_type.c, name.ptr, @intCast(c_int, params.len), c_params, @enumToInt(is_variadic)) orelse unreachable };
     }
 
     pub fn newStringLiteral(self: *const Context, value: [:0]const u8) RValue {
@@ -58,11 +50,7 @@ pub const Context = struct {
         const c_args_as_slice = @ptrCast([]*c.gcc_jit_rvalue, @constCast(args));
         const c_args = c_args_as_slice.ptr;
 
-        const c_rvalue = switch (loc) {
-            Location.location => c.gcc_jit_context_new_call(self.c, if (loc == .location) loc.location else null, func.c, @intCast(c_int, args.len), c_args),
-            Location.no_location => c.gcc_jit_context_new_call(self.c, if (loc == .location) loc.location else null, func.c, @intCast(c_int, args.len), c_args),
-        } orelse unreachable;
-        return RValue{ .c = c_rvalue };
+        return RValue{ .c = c.gcc_jit_context_new_call(self.c, loc.toC(), func.c, @intCast(c_int, args.len), c_args) orelse unreachable };
     }
 
     pub fn acquire() error{NullContext}!Context {
@@ -86,11 +74,7 @@ pub const Context = struct {
     }
 
     pub fn newBinaryOp(self: *const Context, loc: Location, op: BinaryOp, result_type: Type, a: RValue, b: RValue) RValue {
-        const c_location = switch (loc) {
-            .location => loc.location,
-            .no_location => null,
-        };
-        return RValue{ .c = c.gcc_jit_context_new_binary_op(self.c, c_location, @enumToInt(op), result_type.c, a.c, b.c) orelse unreachable };
+        return RValue{ .c = c.gcc_jit_context_new_binary_op(self.c, loc.toC(), @enumToInt(op), result_type.c, a.c, b.c) orelse unreachable };
     }
 
     pub fn zero(self: *const Context, numeric_type: Type) RValue {
@@ -98,7 +82,7 @@ pub const Context = struct {
     }
 
     pub fn newComparison(self: *const Context, loc: Location, op: Comparison, a: RValue, b: RValue) RValue {
-        return RValue{ .c = c.gcc_jit_context_new_comparison(self.c, if (loc == .location) loc.location else null, @enumToInt(op), a.c, b.c) orelse unreachable };
+        return RValue{ .c = c.gcc_jit_context_new_comparison(self.c, loc.toC(), @enumToInt(op), a.c, b.c) orelse unreachable };
     }
 
     pub fn one(self: *const Context, numeric_type: Type) RValue {
@@ -114,11 +98,11 @@ pub const Context = struct {
     }
 
     pub fn newArrayType(self: *const Context, loc: Location, element_type: Type, num_elements: c_int) Type {
-        return Type{ .c = c.gcc_jit_context_new_array_type(self.c, if (loc == .location) loc.location else null, element_type.c, num_elements) orelse unreachable };
+        return Type{ .c = c.gcc_jit_context_new_array_type(self.c, loc.toC(), element_type.c, num_elements) orelse unreachable };
     }
 
     pub fn newGlobal(self: *const Context, loc: Location, kind: GlobalKind, global_type: Type, name: [:0]const u8) LValue {
-        return LValue{ .c = c.gcc_jit_context_new_global(self.c, if (loc == .location) loc.location else null, @enumToInt(kind), global_type.c, name.ptr) orelse unreachable };
+        return LValue{ .c = c.gcc_jit_context_new_global(self.c, loc.toC(), @enumToInt(kind), global_type.c, name.ptr) orelse unreachable };
     }
 
     pub fn newLocation(self: *const Context, filename: [:0]const u8, line: c_int, column: c_int) Location {
@@ -134,11 +118,11 @@ pub const Context = struct {
     }
 
     pub fn newArrayAccess(self: *const Context, loc: Location, ptr: RValue, index: RValue) LValue {
-        return LValue{ .c = c.gcc_jit_context_new_array_access(self.c, if (loc == .location) loc.location else null, ptr.c, index.c) orelse unreachable };
+        return LValue{ .c = c.gcc_jit_context_new_array_access(self.c, loc.toC(), ptr.c, index.c) orelse unreachable };
     }
 
     pub fn newCast(self: *const Context, loc: Location, rvalue: RValue, to_type: Type) RValue {
-        return RValue{ .c = c.gcc_jit_context_new_cast(self.c, if (loc == .location) loc.location else null, rvalue.c, to_type.c) orelse unreachable };
+        return RValue{ .c = c.gcc_jit_context_new_cast(self.c, loc.toC(), rvalue.c, to_type.c) orelse unreachable };
     }
 };
 
@@ -160,12 +144,12 @@ pub const OutputKind = enum(c.enum_gcc_jit_output_kind) {
 };
 
 pub const Comparison = enum(c.enum_gcc_jit_comparison) {
-    eq = c.GCC_JIT_COMPARISON_EQ,
-    ne = c.GCC_JIT_COMPARISON_NE,
-    lt = c.GCC_JIT_COMPARISON_LT,
-    le = c.GCC_JIT_COMPARISON_LE,
-    gt = c.GCC_JIT_COMPARISON_GT,
-    ge = c.GCC_JIT_COMPARISON_GE,
+    equals = c.GCC_JIT_COMPARISON_EQ,
+    not_equals = c.GCC_JIT_COMPARISON_NE,
+    less_than = c.GCC_JIT_COMPARISON_LT,
+    less_than_or_equals = c.GCC_JIT_COMPARISON_LE,
+    greater_than = c.GCC_JIT_COMPARISON_GT,
+    greater_than_or_equals = c.GCC_JIT_COMPARISON_GE,
 };
 
 pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
@@ -260,6 +244,13 @@ pub const Location = union(enum) {
     location: *c.gcc_jit_location,
 
     no_location,
+
+    fn toC(self: Location) ?*c.gcc_jit_location {
+        return switch (self) {
+            .location => |loc| loc,
+            .no_location => null,
+        };
+    }
 };
 
 pub const Param = struct {
@@ -289,7 +280,7 @@ pub const Function = struct {
     }
 
     pub fn newLocal(self: *const Function, loc: Location, local_type: Type, name: [:0]const u8) LValue {
-        return LValue{ .c = c.gcc_jit_function_new_local(self.c, if (loc == .location) loc.location else null, local_type.c, name) orelse unreachable };
+        return LValue{ .c = c.gcc_jit_function_new_local(self.c, loc.toC(), local_type.c, name) orelse unreachable };
     }
 };
 
@@ -305,35 +296,35 @@ pub const Block = struct {
     c: *c.gcc_jit_block,
 
     pub fn endWithVoidReturn(self: *const Block, loc: Location) void {
-        c.gcc_jit_block_end_with_void_return(self.c, if (loc == .location) loc.location else null);
+        c.gcc_jit_block_end_with_void_return(self.c, loc.toC());
     }
 
     pub fn addEval(self: *const Block, loc: Location, rvalue: RValue) void {
-        c.gcc_jit_block_add_eval(self.c, if (loc == .location) loc.location else null, rvalue.c);
+        c.gcc_jit_block_add_eval(self.c, loc.toC(), rvalue.c);
     }
 
     pub fn endWithReturn(self: *const Block, loc: Location, rvalue: RValue) void {
-        c.gcc_jit_block_end_with_return(self.c, if (loc == .location) loc.location else null, rvalue.c);
+        c.gcc_jit_block_end_with_return(self.c, loc.toC(), rvalue.c);
     }
 
     pub fn addAssignment(self: *const Block, loc: Location, lvalue: LValue, rvalue: RValue) void {
-        c.gcc_jit_block_add_assignment(self.c, if (loc == .location) loc.location else null, lvalue.c, rvalue.c);
+        c.gcc_jit_block_add_assignment(self.c, loc.toC(), lvalue.c, rvalue.c);
     }
 
     pub fn endWithJump(self: *const Block, loc: Location, target: Block) void {
-        c.gcc_jit_block_end_with_jump(self.c, if (loc == .location) loc.location else null, target.c);
+        c.gcc_jit_block_end_with_jump(self.c, loc.toC(), target.c);
     }
 
     pub fn endWithConditional(self: *const Block, loc: Location, boolval: RValue, on_true: Block, on_false: Block) void {
-        c.gcc_jit_block_end_with_conditional(self.c, if (loc == .location) loc.location else null, boolval.c, on_true.c, on_false.c);
+        c.gcc_jit_block_end_with_conditional(self.c, loc.toC(), boolval.c, on_true.c, on_false.c);
     }
 
     pub fn addAssignmentOp(self: *const Block, loc: Location, lvalue: LValue, op: BinaryOp, rvalue: RValue) void {
-        c.gcc_jit_block_add_assignment_op(self.c, if (loc == .location) loc.location else null, lvalue.c, @enumToInt(op), rvalue.c);
+        c.gcc_jit_block_add_assignment_op(self.c, loc.toC(), lvalue.c, @enumToInt(op), rvalue.c);
     }
 
     pub fn addComment(self: *const Block, loc: Location, text: [:0]const u8) void {
-        c.gcc_jit_block_add_comment(self.c, if (loc == .location) loc.location else null, text.ptr);
+        c.gcc_jit_block_add_comment(self.c, loc.toC(), text.ptr);
     }
 };
 

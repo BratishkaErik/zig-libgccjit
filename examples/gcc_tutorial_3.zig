@@ -78,7 +78,7 @@ fn create_code(ctxt: GccJit.Context) void {
     b_initial.endWithJump(.no_location, b_loop_cond);
 
     // if (i >= n)
-    b_loop_cond.endWithConditional(.no_location, ctxt.newComparison(.no_location, .ge, i.asRvalue(), n.asRvalue()), b_after_loop, b_loop_body);
+    b_loop_cond.endWithConditional(.no_location, ctxt.newComparison(.no_location, .greater_than_or_equals, i.asRvalue(), n.asRvalue()), b_after_loop, b_loop_body);
 
     // sum += i * i
     b_loop_body.addAssignmentOp(.no_location, sum, .plus, ctxt.newBinaryOp(.no_location, .mult, the_type, i.asRvalue(), i.asRvalue()));

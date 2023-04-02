@@ -50,7 +50,7 @@ pub const gcc_jit_context = opaque {
 
     pub extern fn gcc_jit_context_new_union_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_type;
     pub extern fn gcc_jit_context_new_function_ptr_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, return_type: *gcc_jit_type, num_params: c_int, param_types: [*]*gcc_jit_type, is_variadic: c_int) ?*gcc_jit_type; // type not void
-    pub extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) *gcc_jit_param; // type not void
+    pub extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_param; // type not void
 
     pub extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_function_kind, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
     pub extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;

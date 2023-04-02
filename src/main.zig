@@ -198,17 +198,17 @@ pub const Types = enum(c.enum_gcc_jit_types) {
     complex_double = c.GCC_JIT_TYPE_COMPLEX_DOUBLE,
     complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
 
-    uint8_t = c.GCC_JIT_TYPE_UINT8_T,
-    uint16_t = c.GCC_JIT_TYPE_UINT16_T,
-    uint32_t = c.GCC_JIT_TYPE_UINT32_T,
-    uint64_t = c.GCC_JIT_TYPE_UINT64_T,
-    uint128_t = c.GCC_JIT_TYPE_UINT128_T,
+    //uint8_t = c.GCC_JIT_TYPE_UINT8_T,
+    //uint16_t = c.GCC_JIT_TYPE_UINT16_T,
+    //uint32_t = c.GCC_JIT_TYPE_UINT32_T,
+    //uint64_t = c.GCC_JIT_TYPE_UINT64_T,
+    //uint128_t = c.GCC_JIT_TYPE_UINT128_T,
 
-    int8_t = c.GCC_JIT_TYPE_INT8_T,
-    int16_t = c.GCC_JIT_TYPE_INT16_T,
-    int32_t = c.GCC_JIT_TYPE_INT32_T,
-    int64_t = c.GCC_JIT_TYPE_INT64_T,
-    int128_t = c.GCC_JIT_TYPE_INT128_T,
+    //int8_t = c.GCC_JIT_TYPE_INT8_T,
+    //int16_t = c.GCC_JIT_TYPE_INT16_T,
+    //int32_t = c.GCC_JIT_TYPE_INT32_T,
+    //int64_t = c.GCC_JIT_TYPE_INT64_T,
+    //int128_t = c.GCC_JIT_TYPE_INT128_T,
 };
 
 pub const BinaryOp = enum(c.enum_gcc_jit_binary_op) {

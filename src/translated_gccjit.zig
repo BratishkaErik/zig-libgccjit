@@ -16,17 +16,6 @@ pub const gcc_jit_context = opaque {
     pub extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_int_option, value: c_int) void;
     pub extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
 
-    // LIBGCCJIT_ABI_2 #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
-    pub extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
-    // LIBGCCJIT_ABI_23 #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
-    pub extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
-    // LIBGCCJIT_ABI_5 #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
-    pub extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
-    // LIBGCCJIT_ABI_1 #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_command_line_option
-    pub extern fn gcc_jit_context_add_command_line_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
-    // LIBGCCJIT_ABI_11 #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
-    pub extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
-
     pub extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
 
     pub extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: enum_gcc_jit_output_kind, output_path: [*:0]const u8) void;
@@ -43,7 +32,6 @@ pub const gcc_jit_context = opaque {
 
     pub extern fn gcc_jit_context_new_array_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, element_type: *gcc_jit_type, num_elements: c_int) ?*gcc_jit_type; // elements not void, num_elements should be positive
     pub extern fn gcc_jit_context_new_field(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_field; // type not void
-    pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field; // type is int or bool, width should be positive, known size of type
 
     pub extern fn gcc_jit_context_new_struct_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_struct; //maybe fiels constant
     pub extern fn gcc_jit_context_new_opaque_struct(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8) ?*gcc_jit_struct;
@@ -56,9 +44,6 @@ pub const gcc_jit_context = opaque {
     pub extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;
 
     pub extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue; // "type" not void
-    //pub extern fn gcc_jit_context_new_struct_constructor(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, fields: [*c]?*gcc_jit_field, values: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-    // pub extern fn gcc_jit_context_new_union_constructor(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, @"type": ?*gcc_jit_type, field: ?*gcc_jit_field, value: ?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-    // pub extern fn gcc_jit_context_new_array_constructor(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, @"type": ?*gcc_jit_type, num_values: usize, values: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
     pub extern fn gcc_jit_context_new_rvalue_from_int(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_int) ?*gcc_jit_rvalue;
     //pub extern fn gcc_jit_context_new_rvalue_from_long(ctxt: ?*gcc_jit_context, numeric_type: ?*gcc_jit_type, value: c_long) ?*gcc_jit_rvalue;
@@ -77,22 +62,12 @@ pub const gcc_jit_context = opaque {
     pub extern fn gcc_jit_context_new_call(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, func: *gcc_jit_function, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
     // pub extern fn gcc_jit_context_new_call_through_ptr(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, fn_ptr: ?*gcc_jit_rvalue, numargs: c_int, args: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
     pub extern fn gcc_jit_context_new_cast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
-    // pub extern fn gcc_jit_context_new_bitcast(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, rvalue: ?*gcc_jit_rvalue, @"type": ?*gcc_jit_type) ?*gcc_jit_rvalue;
 
     pub extern fn gcc_jit_context_new_array_access(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, ptr: *gcc_jit_rvalue, index: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
-
-    // pub extern fn gcc_jit_context_new_case(ctxt: ?*gcc_jit_context, min_value: ?*gcc_jit_rvalue, max_value: ?*gcc_jit_rvalue, dest_block: ?*gcc_jit_block) ?*gcc_jit_case;
 
     // pub extern fn gcc_jit_context_new_child_context(parent_ctxt: ?*gcc_jit_context) ?*gcc_jit_context;
     // pub extern fn gcc_jit_context_dump_reproducer_to_file(ctxt: ?*gcc_jit_context, path: [*c]const u8) void;
     // pub extern fn gcc_jit_context_enable_dump(ctxt: ?*gcc_jit_context, dumpname: [*c]const u8, out_ptr: [*c][*c]u8) void;
-
-    // pub extern fn gcc_jit_context_set_timer(ctxt: ?*gcc_jit_context, timer: ?*gcc_jit_timer) void;
-    // pub extern fn gcc_jit_context_get_timer(ctxt: ?*gcc_jit_context) ?*gcc_jit_timer;
-
-    // pub extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, vec_type: ?*gcc_jit_type, num_elements: usize, elements: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-
-    pub extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
 };
 
 pub usingnamespace gcc_jit_result;
@@ -122,22 +97,6 @@ pub const gcc_jit_type = opaque {
     pub extern fn gcc_jit_type_get_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
     pub extern fn gcc_jit_type_get_const(@"type": *gcc_jit_type) ?*gcc_jit_type;
     pub extern fn gcc_jit_type_get_volatile(@"type": *gcc_jit_type) ?*gcc_jit_type;
-
-    pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize; // ssize_t
-
-    // pub extern fn gcc_jit_type_get_aligned(@"type": ?*gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
-    // pub extern fn gcc_jit_type_get_vector(@"type": ?*gcc_jit_type, num_units: usize) ?*gcc_jit_type;
-
-    // pub extern fn gcc_jit_type_dyncast_array(@"type": ?*gcc_jit_type) ?*gcc_jit_type;
-    // pub extern fn gcc_jit_type_is_bool(@"type": ?*gcc_jit_type) c_int;
-    // pub extern fn gcc_jit_type_dyncast_function_ptr_type(@"type": ?*gcc_jit_type) ?*gcc_jit_function_type;
-
-    // pub extern fn gcc_jit_type_is_integral(@"type": ?*gcc_jit_type) c_int;
-    // pub extern fn gcc_jit_type_is_pointer(@"type": ?*gcc_jit_type) ?*gcc_jit_type;
-    // pub extern fn gcc_jit_type_dyncast_vector(@"type": ?*gcc_jit_type) ?*gcc_jit_vector_type;
-    // pub extern fn gcc_jit_type_is_struct(@"type": ?*gcc_jit_type) ?*gcc_jit_struct;
-
-    pub extern fn gcc_jit_type_unqualified(@"type": *gcc_jit_type) ?*gcc_jit_type;
 };
 
 pub usingnamespace gcc_jit_struct;
@@ -145,29 +104,12 @@ pub usingnamespace gcc_jit_struct;
 pub const gcc_jit_struct = opaque {
     pub extern fn gcc_jit_struct_as_type(struct_type: *gcc_jit_struct) ?*gcc_jit_type;
     pub extern fn gcc_jit_struct_set_fields(struct_type: *gcc_jit_struct, loc: ?*gcc_jit_location, num_fields: c_int, fields: [*]*gcc_jit_field) void;
-    pub extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field; // usize = size_t
-    pub extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
 };
 
 pub usingnamespace gcc_jit_field;
 /// child of gcc_jit_object
 pub const gcc_jit_field = opaque {
     pub extern fn gcc_jit_field_as_object(field: *gcc_jit_field) ?*gcc_jit_object;
-};
-
-pub usingnamespace gcc_jit_function_type;
-/// child of gcc_jit_type
-pub const gcc_jit_function_type = opaque {
-    pub extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
-    pub extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
-    pub extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
-};
-
-pub usingnamespace gcc_jit_vector_type;
-/// child of gcc_jit_type
-pub const gcc_jit_vector_type = opaque {
-    pub extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
-    pub extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
 };
 
 pub usingnamespace gcc_jit_function;
@@ -180,11 +122,6 @@ pub const gcc_jit_function = opaque {
     pub extern fn gcc_jit_function_new_block(func: *gcc_jit_function, name: ?[*:0]const u8) ?*gcc_jit_block;
 
     pub extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue; // func kind should not be IMPORTED
-
-    pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
-
-    pub extern fn gcc_jit_function_get_return_type(func: *gcc_jit_function) ?*gcc_jit_type;
-    pub extern fn gcc_jit_function_get_param_count(func: *gcc_jit_function) usize;
 };
 
 pub usingnamespace gcc_jit_block;
@@ -201,11 +138,6 @@ pub const gcc_jit_block = opaque {
     pub extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void; // should be in same function
     pub extern fn gcc_jit_block_end_with_return(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
     pub extern fn gcc_jit_block_end_with_void_return(block: *gcc_jit_block, loc: ?*gcc_jit_location) void;
-
-    pub extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: ?*gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void; // expr should be integer type, num_cases >= 0
-
-    pub extern fn gcc_jit_block_add_extended_asm(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) ?*gcc_jit_extended_asm;
-    pub extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm; // num_goto_blocks >= 0
 };
 
 pub usingnamespace gcc_jit_rvalue;
@@ -217,8 +149,6 @@ pub const gcc_jit_rvalue = opaque {
     // pub extern fn gcc_jit_rvalue_access_field(struct_or_union: ?*gcc_jit_rvalue, loc: ?*gcc_jit_location, field: ?*gcc_jit_field) ?*gcc_jit_rvalue;
     // pub extern fn gcc_jit_rvalue_dereference_field(ptr: ?*gcc_jit_rvalue, loc: ?*gcc_jit_location, field: ?*gcc_jit_field) ?*gcc_jit_lvalue;
     // pub extern fn gcc_jit_rvalue_dereference(rvalue: ?*gcc_jit_rvalue, loc: ?*gcc_jit_location) ?*gcc_jit_lvalue;
-
-    // pub extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: ?*gcc_jit_rvalue, require_tail_call: c_int) void;
 };
 
 pub usingnamespace gcc_jit_lvalue;
@@ -226,17 +156,10 @@ pub usingnamespace gcc_jit_lvalue;
 pub const gcc_jit_lvalue = opaque {
     // pub extern fn gcc_jit_lvalue_as_object(lvalue: ?*gcc_jit_lvalue) ?*gcc_jit_object;
     pub extern fn gcc_jit_lvalue_as_rvalue(lvalue: *gcc_jit_lvalue) ?*gcc_jit_rvalue;
-
-    // pub extern fn gcc_jit_lvalue_set_alignment(lvalue: ?*gcc_jit_lvalue, bytes: c_uint) void;
-    // pub extern fn gcc_jit_lvalue_get_alignment(lvalue: ?*gcc_jit_lvalue) c_uint;
     //
     // pub extern fn gcc_jit_lvalue_access_field(struct_or_union: ?*gcc_jit_lvalue, loc: ?*gcc_jit_location, field: ?*gcc_jit_field) ?*gcc_jit_lvalue;
 
     // pub extern fn gcc_jit_lvalue_get_address(lvalue: ?*gcc_jit_lvalue, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
-    // pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: ?*gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void;
-    // pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*c]const u8) void;
-    // pub extern fn gcc_jit_lvalue_set_register_name(lvalue: ?*gcc_jit_lvalue, reg_name: [*c]const u8) void;
-
 };
 
 pub usingnamespace gcc_jit_param;
@@ -246,23 +169,6 @@ pub const gcc_jit_param = opaque {
     pub extern fn gcc_jit_param_as_lvalue(param: *gcc_jit_param) ?*gcc_jit_lvalue;
 
     pub extern fn gcc_jit_param_as_rvalue(param: *gcc_jit_param) ?*gcc_jit_rvalue;
-};
-
-pub usingnamespace gcc_jit_case;
-/// child of gcc_jit_object
-pub const gcc_jit_case = opaque {
-    pub extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
-};
-
-pub usingnamespace gcc_jit_extended_asm;
-/// child of gcc_jit_object
-pub const gcc_jit_extended_asm = opaque {
-    // pub extern fn gcc_jit_extended_asm_as_object(ext_asm: ?*gcc_jit_extended_asm) ?*gcc_jit_object;
-    // pub extern fn gcc_jit_extended_asm_set_volatile_flag(ext_asm: ?*gcc_jit_extended_asm, flag: c_int) void;
-    // pub extern fn gcc_jit_extended_asm_set_inline_flag(ext_asm: ?*gcc_jit_extended_asm, flag: c_int) void;
-    // pub extern fn gcc_jit_extended_asm_add_output_operand(ext_asm: ?*gcc_jit_extended_asm, asm_symbolic_name: [*c]const u8, constraint: [*c]const u8, dest: ?*gcc_jit_lvalue) void;
-    // pub extern fn gcc_jit_extended_asm_add_input_operand(ext_asm: ?*gcc_jit_extended_asm, asm_symbolic_name: [*c]const u8, constraint: [*c]const u8, src: ?*gcc_jit_rvalue) void;
-    // pub extern fn gcc_jit_extended_asm_add_clobber(ext_asm: ?*gcc_jit_extended_asm, victim: [*c]const u8) void;
 };
 
 pub const GCC_JIT_NUM_STR_OPTIONS: c_int = 1;
@@ -326,20 +232,6 @@ pub const GCC_JIT_TYPE_COMPLEX_FLOAT: enum_gcc_jit_types = 20;
 pub const GCC_JIT_TYPE_COMPLEX_DOUBLE: enum_gcc_jit_types = 21;
 pub const GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE: enum_gcc_jit_types = 22;
 
-pub const GCC_JIT_TYPE_UINT8_T: enum_gcc_jit_types = 23;
-pub const GCC_JIT_TYPE_UINT16_T: enum_gcc_jit_types = 24;
-pub const GCC_JIT_TYPE_UINT32_T: enum_gcc_jit_types = 25;
-pub const GCC_JIT_TYPE_UINT64_T: enum_gcc_jit_types = 26;
-pub const GCC_JIT_TYPE_UINT128_T: enum_gcc_jit_types = 27;
-
-pub const GCC_JIT_TYPE_INT8_T: enum_gcc_jit_types = 28;
-pub const GCC_JIT_TYPE_INT16_T: enum_gcc_jit_types = 29;
-pub const GCC_JIT_TYPE_INT32_T: enum_gcc_jit_types = 30;
-pub const GCC_JIT_TYPE_INT64_T: enum_gcc_jit_types = 31;
-pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
-
-pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-
 pub const enum_gcc_jit_function_kind = c_uint;
 pub const GCC_JIT_FUNCTION_EXPORTED: enum_gcc_jit_function_kind = 0;
 pub const GCC_JIT_FUNCTION_INTERNAL: enum_gcc_jit_function_kind = 1;
@@ -358,9 +250,6 @@ pub const enum_gcc_jit_global_kind = c_uint;
 pub const GCC_JIT_GLOBAL_EXPORTED: enum_gcc_jit_global_kind = 0;
 pub const GCC_JIT_GLOBAL_INTERNAL: enum_gcc_jit_global_kind = 1;
 pub const GCC_JIT_GLOBAL_IMPORTED: enum_gcc_jit_global_kind = 2;
-
-// pub extern fn gcc_jit_global_set_initializer_rvalue(global: ?*gcc_jit_lvalue, init_value: ?*gcc_jit_rvalue) ?*gcc_jit_lvalue;
-// pub extern fn gcc_jit_global_set_initializer(global: ?*gcc_jit_lvalue, blob: ?*const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
 
 pub const enum_gcc_jit_unary_op = c_uint;
 pub const GCC_JIT_UNARY_OP_MINUS: enum_gcc_jit_unary_op = 0;
@@ -390,9 +279,34 @@ pub const GCC_JIT_COMPARISON_LE: enum_gcc_jit_comparison = 3;
 pub const GCC_JIT_COMPARISON_GT: enum_gcc_jit_comparison = 4;
 pub const GCC_JIT_COMPARISON_GE: enum_gcc_jit_comparison = 5;
 
-pub usingnamespace gcc_jit_timer;
-/// LIBGCCJIT_ABI_4 #ifdef LIBGCCJIT_HAVE_TIMING_API
-pub const gcc_jit_timer = opaque {
+pub const LIBGCCJIT_ABI_1 = struct {
+    pub extern fn gcc_jit_context_add_command_line_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
+};
+
+pub const LIBGCCJIT_ABI_2 = struct {
+    pub extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
+};
+
+pub const LIBGCCJIT_ABI_3 = struct {
+    pub usingnamespace gcc_jit_case;
+    /// child of gcc_jit_object
+    pub const gcc_jit_case = opaque {};
+
+    pub extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: ?*gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void; // expr should be integer type, num_cases >= 0
+
+    pub extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
+
+    // pub extern fn gcc_jit_context_new_case(ctxt: ?*gcc_jit_context, min_value: ?*gcc_jit_rvalue, max_value: ?*gcc_jit_rvalue, dest_block: ?*gcc_jit_block) ?*gcc_jit_case;
+};
+
+pub const LIBGCCJIT_ABI_4 = struct {
+    pub usingnamespace gcc_jit_timer;
+pub const gcc_jit_timer = opaque {};
+
+
+    // pub extern fn gcc_jit_context_get_timer(ctxt: ?*gcc_jit_context) ?*gcc_jit_timer;
+    // pub extern fn gcc_jit_context_set_timer(ctxt: ?*gcc_jit_context, timer: ?*gcc_jit_timer) void;
+
     pub extern fn gcc_jit_timer_new() ?*gcc_jit_timer;
     pub extern fn gcc_jit_timer_release(timer: *gcc_jit_timer) void;
 
@@ -401,31 +315,147 @@ pub const gcc_jit_timer = opaque {
     pub extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *FILE) void;
 };
 
-pub extern fn gcc_jit_version_major() c_int;
-pub extern fn gcc_jit_version_minor() c_int;
-pub extern fn gcc_jit_version_patchlevel() c_int;
+pub const LIBGCCJIT_ABI_5 = struct {
+    pub extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
+};
 
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_add_command_line_option = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option = "";
-// pub const LIBGCCJIT_HAVE_SIZED_INTEGERS = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_new_bitfield = "";
-// pub const LIBGCCJIT_HAVE_CTORS = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_global_set_initializer = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast = "";
-// pub const LIBGCCJIT_HAVE_ALIGNMENT = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name = "";
-// pub const LIBGCCJIT_HAVE_SWITCH_STATEMENTS = "";
-// pub const LIBGCCJIT_HAVE_TIMING_API = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_rvalue_set_bool_require_tail_call = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_type_get_aligned = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_type_get_vector = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_function_get_address = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector = "";
-// pub const LIBGCCJIT_HAVE_gcc_jit_version = "";
-// pub const LIBGCCJIT_HAVE_ASM_STATEMENTS = "";
-// pub const LIBGCCJIT_HAVE_REFLECTION = "";
+pub const LIBGCCJIT_ABI_6 = struct {
+    // pub extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: ?*gcc_jit_rvalue, require_tail_call: c_int) void;
+};
+
+pub const LIBGCCJIT_ABI_7 = struct {
+    // pub extern fn gcc_jit_type_get_aligned(@"type": ?*gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
+};
+
+pub const LIBGCCJIT_ABI_8 = struct {
+    pub extern fn gcc_jit_type_get_vector(@"type": ?*gcc_jit_type, num_units: usize) ?*gcc_jit_type;
+};
+
+pub const LIBGCCJIT_ABI_9 = struct {
+    pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
+};
+
+pub const LIBGCCJIT_ABI_10 = struct {
+    // pub extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, vec_type: ?*gcc_jit_type, num_elements: usize, elements: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+};
+
+pub const LIBGCCJIT_ABI_11 = struct {
+    pub extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
+};
+
+pub const LIBGCCJIT_ABI_12 = struct {
+    pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field; // type is int or bool, width should be positive, known size of type
+};
+
+pub const LIBGCCJIT_ABI_13 = struct {
+    pub extern fn gcc_jit_version_major() c_int;
+    pub extern fn gcc_jit_version_minor() c_int;
+    pub extern fn gcc_jit_version_patchlevel() c_int;
+};
+
+pub const LIBGCCJIT_ABI_14 = struct {
+    // pub extern fn gcc_jit_global_set_initializer(global: ?*gcc_jit_lvalue, blob: ?*const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
+};
+
+pub const LIBGCCJIT_ABI_15 = struct {
+    pub usingnamespace gcc_jit_extended_asm;
+/// child of gcc_jit_object
+pub const gcc_jit_extended_asm = opaque {};
+
+
+    pub extern fn gcc_jit_block_add_extended_asm(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) ?*gcc_jit_extended_asm;
+    pub extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm; // num_goto_blocks >= 0
+
+    // pub extern fn gcc_jit_extended_asm_as_object(ext_asm: ?*gcc_jit_extended_asm) ?*gcc_jit_object;
+    // pub extern fn gcc_jit_extended_asm_set_volatile_flag(ext_asm: ?*gcc_jit_extended_asm, flag: c_int) void;
+    // pub extern fn gcc_jit_extended_asm_set_inline_flag(ext_asm: ?*gcc_jit_extended_asm, flag: c_int) void;
+    // pub extern fn gcc_jit_extended_asm_add_output_operand(ext_asm: ?*gcc_jit_extended_asm, asm_symbolic_name: [*c]const u8, constraint: [*c]const u8, dest: ?*gcc_jit_lvalue) void;
+    // pub extern fn gcc_jit_extended_asm_add_input_operand(ext_asm: ?*gcc_jit_extended_asm, asm_symbolic_name: [*c]const u8, constraint: [*c]const u8, src: ?*gcc_jit_rvalue) void;
+    // pub extern fn gcc_jit_extended_asm_add_clobber(ext_asm: ?*gcc_jit_extended_asm, victim: [*c]const u8) void;
+
+    pub extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
+};
+
+pub const LIBGCCJIT_ABI_16 = struct {
+    pub usingnamespace gcc_jit_function_type;
+    /// child of gcc_jit_type
+    pub const gcc_jit_function_type = opaque {};
+
+    pub usingnamespace gcc_jit_vector_type;
+    /// child of gcc_jit_type
+    pub const gcc_jit_vector_type = opaque {};
+
+    pub extern fn gcc_jit_function_get_return_type(func: *gcc_jit_function) ?*gcc_jit_type;
+    pub extern fn gcc_jit_function_get_param_count(func: *gcc_jit_function) usize;
+
+    // pub extern fn gcc_jit_type_dyncast_array(@"type": ?*gcc_jit_type) ?*gcc_jit_type;
+    // pub extern fn gcc_jit_type_is_bool(@"type": ?*gcc_jit_type) c_int;
+    // pub extern fn gcc_jit_type_is_integral(@"type": ?*gcc_jit_type) c_int;
+    // pub extern fn gcc_jit_type_is_pointer(@"type": ?*gcc_jit_type) ?*gcc_jit_type;
+    // pub extern fn gcc_jit_type_is_struct(@"type": ?*gcc_jit_type) ?*gcc_jit_struct;
+    // pub extern fn gcc_jit_type_dyncast_vector(@"type": ?*gcc_jit_type) ?*gcc_jit_vector_type;
+    pub extern fn gcc_jit_type_unqualified(@"type": *gcc_jit_type) ?*gcc_jit_type;
+
+    // pub extern fn gcc_jit_type_dyncast_function_ptr_type(@"type": ?*gcc_jit_type) ?*gcc_jit_function_type;
+
+    pub extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
+    pub extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
+    pub extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
+
+    pub extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
+    pub extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
+
+    pub extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field; // usize = size_t
+    pub extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
+};
+
+pub const LIBGCCJIT_ABI_17 = struct {
+    // pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: ?*gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void;
+};
+
+pub const LIBGCCJIT_ABI_18 = struct {
+    // pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*c]const u8) void;
+};
+
+pub const LIBGCCJIT_ABI_19 = struct {
+    // pub extern fn gcc_jit_context_new_array_constructor(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, @"type": ?*gcc_jit_type, num_values: usize, values: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    //pub extern fn gcc_jit_context_new_struct_constructor(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, fields: [*c]?*gcc_jit_field, values: [*c]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    // pub extern fn gcc_jit_context_new_union_constructor(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, @"type": ?*gcc_jit_type, field: ?*gcc_jit_field, value: ?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+
+    // pub extern fn gcc_jit_global_set_initializer_rvalue(global: ?*gcc_jit_lvalue, init_value: ?*gcc_jit_rvalue) ?*gcc_jit_lvalue;
+};
+
+pub const LIBGCCJIT_ABI_20 = struct {
+    pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
+
+    pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize; // ssize_t
+
+    pub const GCC_JIT_TYPE_UINT8_T: enum_gcc_jit_types = 23;
+    pub const GCC_JIT_TYPE_UINT16_T: enum_gcc_jit_types = 24;
+    pub const GCC_JIT_TYPE_UINT32_T: enum_gcc_jit_types = 25;
+    pub const GCC_JIT_TYPE_UINT64_T: enum_gcc_jit_types = 26;
+    pub const GCC_JIT_TYPE_UINT128_T: enum_gcc_jit_types = 27;
+
+    pub const GCC_JIT_TYPE_INT8_T: enum_gcc_jit_types = 28;
+    pub const GCC_JIT_TYPE_INT16_T: enum_gcc_jit_types = 29;
+    pub const GCC_JIT_TYPE_INT32_T: enum_gcc_jit_types = 30;
+    pub const GCC_JIT_TYPE_INT64_T: enum_gcc_jit_types = 31;
+    pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
+};
+
+pub const LIBGCCJIT_ABI_21 = struct {
+    // pub extern fn gcc_jit_context_new_bitcast(ctxt: ?*gcc_jit_context, loc: ?*gcc_jit_location, rvalue: ?*gcc_jit_rvalue, @"type": ?*gcc_jit_type) ?*gcc_jit_rvalue;
+};
+
+pub const LIBGCCJIT_ABI_22 = struct {
+    // pub extern fn gcc_jit_lvalue_set_register_name(lvalue: ?*gcc_jit_lvalue, reg_name: [*c]const u8) void;
+};
+
+pub const LIBGCCJIT_ABI_23 = struct {
+    pub extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
+};
+
+pub const LIBGCCJIT_ABI_24 = struct {
+    pub extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void; // bytes should be power of 2
+    pub extern fn gcc_jit_lvalue_get_alignment(lvalue: *gcc_jit_lvalue) c_uint;
+};

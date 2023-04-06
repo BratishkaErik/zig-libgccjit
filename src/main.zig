@@ -5,11 +5,11 @@ pub const Context = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_context;
 
-    pub fn toC(self: *Context) *c_type {
+    pub inline fn toC(self: *Context) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Context {
+    pub inline fn fromC(c_struct: *c_type) *Context {
         return @ptrCast(*Context, c_struct);
     }
 
@@ -159,11 +159,11 @@ pub const Result = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_result;
 
-    pub fn toC(self: *Result) *c_type {
+    pub inline fn toC(self: *Result) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Result {
+    pub inline fn fromC(c_struct: *c_type) *Result {
         return @ptrCast(*Result, c_struct);
     }
 
@@ -184,11 +184,11 @@ pub const Object = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_object;
 
-    pub fn toC(self: *Object) *c_type {
+    pub inline fn toC(self: *Object) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Object {
+    pub inline fn fromC(c_struct: *c_type) *Object {
         return @ptrCast(*Object, c_struct);
     }
 
@@ -205,7 +205,7 @@ pub const Location = union(enum) {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_location;
 
-    pub fn toC(self: Location) ?*c_type {
+    pub inline fn toC(self: Location) ?*c_type {
         return switch (self) {
             .location => |loc| loc,
             .no_location => null,
@@ -221,11 +221,11 @@ pub const Type = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_type;
 
-    pub fn toC(self: *Type) *c_type {
+    pub inline fn toC(self: *Type) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Type {
+    pub inline fn fromC(c_struct: *c_type) *Type {
         return @ptrCast(*Type, c_struct);
     }
 
@@ -245,11 +245,11 @@ pub const Struct = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_struct;
 
-    pub fn toC(self: *Struct) *c_type {
+    pub inline fn toC(self: *Struct) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Struct {
+    pub inline fn fromC(c_struct: *c_type) *Struct {
         return @ptrCast(*Struct, c_struct);
     }
 
@@ -263,11 +263,11 @@ pub const Field = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_field;
 
-    pub fn toC(self: *Field) *c_type {
+    pub inline fn toC(self: *Field) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Field {
+    pub inline fn fromC(c_struct: *c_type) *Field {
         return @ptrCast(*Field, c_struct);
     }
 
@@ -280,11 +280,11 @@ pub const Function = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_function;
 
-    pub fn toC(self: *Function) *c_type {
+    pub inline fn toC(self: *Function) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Function {
+    pub inline fn fromC(c_struct: *c_type) *Function {
         return @ptrCast(*Function, c_struct);
     }
 
@@ -309,11 +309,11 @@ pub const Block = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_block;
 
-    pub fn toC(self: *Block) *c_type {
+    pub inline fn toC(self: *Block) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Block {
+    pub inline fn fromC(c_struct: *c_type) *Block {
         return @ptrCast(*Block, c_struct);
     }
 
@@ -353,11 +353,11 @@ pub const Rvalue = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_rvalue;
 
-    pub fn toC(self: *Rvalue) *c_type {
+    pub inline fn toC(self: *Rvalue) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Rvalue {
+    pub inline fn fromC(c_struct: *c_type) *Rvalue {
         return @ptrCast(*Rvalue, c_struct);
     }
 
@@ -376,11 +376,11 @@ pub const Lvalue = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_lvalue;
 
-    pub fn toC(self: *Lvalue) *c_type {
+    pub inline fn toC(self: *Lvalue) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Lvalue {
+    pub inline fn fromC(c_struct: *c_type) *Lvalue {
         return @ptrCast(*Lvalue, c_struct);
     }
 
@@ -402,11 +402,11 @@ pub const Param = opaque {
     // Helpers to translate from and to corresponding C struct
     pub const c_type = c.gcc_jit_param;
 
-    pub fn toC(self: *Param) *c_type {
+    pub inline fn toC(self: *Param) *c_type {
         return @ptrCast(*c_type, self);
     }
 
-    pub fn fromC(c_struct: *c_type) *Param {
+    pub inline fn fromC(c_struct: *c_type) *Param {
         return @ptrCast(*Param, c_struct);
     }
 

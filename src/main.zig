@@ -43,14 +43,22 @@ pub const Context = opaque {
     pub fn compileToFile(self: *Context, output_kind: OutputKind, output_path: [:0]const u8) void {
         c.gcc_jit_context_compile_to_file(self.toC(), @enumToInt(output_kind), output_path.ptr);
     }
-    // dumpToFile
+    pub fn dumpToFile(self: *Context, path: [:0]const u8, update_locations: enum(u1) { no_update_location = 0, update_locations = 1 }) void {
+        c.gcc_jit_context_dump_to_file(self.toC(), path.ptr, @enumToInt(update_locations));
+    }
 
     // 5
-    // setLogfile
+    /// for now flags and verbosity must be 0
+    pub fn setLogfile(self: *Context, logfile: *std.c.FILE, flags: c_int, verbosity: c_int) void {
+        std.debug.assert(flags == 0 and verbosity == 0);
+        c.gcc_jit_context_set_logfile(self.toC(), logfile, flags, verbosity);
+    }
     pub fn getFirstError(self: *Context) ?[:0]const u8 {
         return std.mem.span(c.gcc_jit_context_get_first_error(self.toC()));
     }
-    // getLastError
+    pub fn getLastError(self: *Context) ?[:0]const u8 {
+        return std.mem.span(c.gcc_jit_context_get_last_error(self.toC()));
+    }
 
     // 6
     pub fn newLocation(self: *Context, filename: [:0]const u8, line: c_int, column: c_int) Location {
@@ -61,40 +69,61 @@ pub const Context = opaque {
     pub fn getType(self: *Context, jit_type: Types) *Type {
         return Type.fromC(c.gcc_jit_context_get_type(self.toC(), @enumToInt(jit_type)) orelse unreachable);
     }
-    // getIntType
+    pub fn getIntType(self: *Context, num_bytes: c_int, is_signed: enum(u1) { unsigned = 0, signed = 1 }) *Type {
+        return Type.fromC(c.gcc_jit_context_get_int_type(self.toC(), num_bytes, @enumToInt(is_signed)) orelse unreachable);
+    }
 
     // 8
     pub fn newArrayType(self: *Context, loc: Location, element_type: *Type, num_elements: c_int) *Type {
         return Type.fromC(c.gcc_jit_context_new_array_type(self.toC(), loc.toC(), element_type.toC(), num_elements) orelse unreachable);
     }
-    // newField
+    pub fn newField(self: *Context, loc: Location, field_type: *Type, name: [:0]const u8) *Field {
+        return Field.fromC(c.gcc_jit_context_new_field(self.toC(), loc.toC(), field_type.toC(), name.ptr) orelse unreachable);
+    }
 
     // 9
-    // newStructType
-    // newOpaqueStruct
+    pub fn newStructType(self: *Context, loc: Location, name: [:0]const u8, fields: []*Field) *Struct {
+        std.debug.assert(fields.len < std.math.maxInt(c_int));
+
+        const c_fields_slice = @ptrCast([]*Field.c_type, fields);
+
+        return Struct.fromC(c.gcc_jit_context_new_struct_type(self.toC(), loc.toC(), name.ptr, @intCast(c_int, c_fields_slice.len), c_fields_slice.ptr) orelse unreachable);
+    }
+    pub fn newOpaqueStruct(self: *Context, loc: Location, name: [:0]const u8) *Struct {
+        return Struct.fromC(c.gcc_jit_context_new_opaque_struct(self.toC(), loc.toC(), name.ptr) orelse unreachable);
+    }
 
     // 10
-    // newUnionType
-    // newFunctionPtrType
+    pub fn newUnionType(self: *Context, loc: Location, name: [:0]const u8, fields: []*Field) *Type {
+        std.debug.assert(fields.len < std.math.maxInt(c_int));
+
+        const c_fields_slice = @ptrCast([]*Field.c_type, fields);
+
+        return Type.fromC(c.gcc_jit_context_new_union_type(self.toC(), loc.toC(), name.ptr, @intCast(c_int, c_fields_slice.len), c_fields_slice.ptr) orelse unreachable);
+    }
+    pub fn newFunctionPtrType(self: *Context, loc: Location, return_type: *Type, param_types: []*Type, is_variadic: enum(u1) { not_variadic = 0, variadic = 1 }) *Type {
+        std.debug.assert(param_types.len < std.math.maxInt(c_int));
+
+        const c_param_types_slice = @ptrCast([]*Type.c_type, param_types);
+
+        return Type.fromC(c.gcc_jit_context_new_function_ptr_type(self.toC(), loc.toC(), return_type.toC(), @intCast(c_int, c_param_types_slice.len), c_param_types_slice.ptr, @enumToInt(is_variadic)) orelse unreachable);
+    }
     pub fn newParam(self: *Context, loc: Location, param_type: *Type, name: [:0]const u8) *Param {
         //param_type not void
         return Param.fromC(c.gcc_jit_context_new_param(self.toC(), loc.toC(), param_type.toC(), name.ptr) orelse unreachable);
     }
 
     // 11
-    const Variadic = enum(u1) {
-        not_variadic = 0,
-        variadic = 1,
-    };
-    pub fn newFunction(self: *Context, loc: Location, kind: FunctionKind, return_type: *Type, name: [:0]const u8, params: []*Param, is_variadic: Variadic) *Function {
+    pub fn newFunction(self: *Context, loc: Location, kind: FunctionKind, return_type: *Type, name: [:0]const u8, params: []*Param, is_variadic: enum(u1) { not_variadic = 0, variadic = 1 }) *Function {
         std.debug.assert(params.len < std.math.maxInt(c_int));
 
         const c_params_slice = @ptrCast([]*Param.c_type, params);
-        const c_params = c_params_slice.ptr;
 
-        return Function.fromC(c.gcc_jit_context_new_function(self.toC(), loc.toC(), @enumToInt(kind), return_type.toC(), name.ptr, @intCast(c_int, params.len), c_params, @enumToInt(is_variadic)) orelse unreachable);
+        return Function.fromC(c.gcc_jit_context_new_function(self.toC(), loc.toC(), @enumToInt(kind), return_type.toC(), name.ptr, @intCast(c_int, c_params_slice.len), c_params_slice.ptr, @enumToInt(is_variadic)) orelse unreachable);
     }
-    // getBuiltinFunction
+    pub fn getBuiltinFunction(self: *Context, name: [:0]const u8) *Function {
+        return Function.fromC(c.gcc_jit_context_get_builtin_function(self.toC(), name.ptr) orelse unreachable);
+    }
 
     // 12
     pub fn newGlobal(self: *Context, loc: Location, kind: GlobalKind, global_type: *Type, name: [:0]const u8) *Lvalue {
@@ -105,22 +134,32 @@ pub const Context = opaque {
     pub fn newRvalueFromInt(self: *Context, numeric_type: *Type, value: c_int) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_context_new_rvalue_from_int(self.toC(), numeric_type.toC(), value) orelse unreachable);
     }
-    // newRvalueFromLong
+    pub fn newRvalueFromLong(self: *Context, numeric_type: *Type, value: c_long) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_context_new_rvalue_from_long(self.toC(), numeric_type.toC(), value) orelse unreachable);
+    }
     pub fn zero(self: *Context, numeric_type: *Type) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_context_zero(self.toC(), numeric_type.toC()) orelse unreachable);
     }
     pub fn one(self: *Context, numeric_type: *Type) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_context_one(self.toC(), numeric_type.toC()) orelse unreachable);
     }
-    // newRvalueFromDouble
-    // newRvalueFromPtr
-    // null
+    pub fn newRvalueFromDouble(self: *Context, numeric_type: *Type, value: f64) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_context_new_rvalue_from_double(self.toC(), numeric_type.toC(), value) orelse unreachable);
+    }
+    pub fn newRvalueFromPtr(self: *Context, pointer_type: *Type, value: ?*anyopaque) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_context_new_rvalue_from_ptr(self.toC(), pointer_type.toC(), value) orelse unreachable);
+    }
+    pub fn nullPointer(self: *Context, pointer_type: *Type) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_context_null(self.toC(), pointer_type.toC()) orelse unreachable);
+    }
     pub fn newStringLiteral(self: *Context, value: [:0]const u8) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_context_new_string_literal(self.toC(), value.ptr) orelse unreachable);
     }
 
     // 14
-    // newUnaryOp
+    pub fn newUnaryOp(self: *Context, loc: Location, op: UnaryUp, result_type: *Type, rvalue: *Rvalue) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_context_new_unary_op(self.toC(), loc.toC(), @enumToInt(op), result_type.toC(), rvalue.toC()) orelse unreachable);
+    }
 
     // 15
     pub fn newBinaryOp(self: *Context, loc: Location, op: BinaryOp, result_type: *Type, a: *Rvalue, b: *Rvalue) *Rvalue {
@@ -134,12 +173,17 @@ pub const Context = opaque {
     pub fn newCall(self: *Context, loc: Location, func: *Function, args: []*Rvalue) *Rvalue {
         std.debug.assert(args.len < std.math.maxInt(c_int));
 
-        const c_args_as_slice = @ptrCast([]*Rvalue.c_type, args);
-        const c_args = c_args_as_slice.ptr;
+        const c_args_slice = @ptrCast([]*Rvalue.c_type, args);
 
-        return Rvalue.fromC(c.gcc_jit_context_new_call(self.toC(), loc.toC(), func.toC(), @intCast(c_int, args.len), c_args) orelse unreachable);
+        return Rvalue.fromC(c.gcc_jit_context_new_call(self.toC(), loc.toC(), func.toC(), @intCast(c_int, c_args_slice.len), c_args_slice.ptr) orelse unreachable);
     }
-    // newCallThroughPtr
+    pub fn newCallThroughPtr(self: *Context, loc: Location, fn_ptr: *Rvalue, args: []*Rvalue) *Rvalue {
+        std.debug.assert(args.len < std.math.maxInt(c_int));
+
+        const c_args_slice = @ptrCast([]*Rvalue.c_type, args);
+
+        return Rvalue.fromC(c.gcc_jit_context_new_call_through_ptr(self.toC(), loc.toC(), fn_ptr.toC(), @intCast(c_int, c_args_slice.len), c_args_slice.ptr) orelse unreachable);
+    }
     pub fn newCast(self: *Context, loc: Location, rvalue: *Rvalue, to_type: *Type) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_context_new_cast(self.toC(), loc.toC(), rvalue.toC(), to_type.toC()) orelse unreachable);
     }
@@ -150,9 +194,15 @@ pub const Context = opaque {
     }
 
     // 18
-    // newChildContext
-    // dumpReproducerToFile
-    // enableDump
+    pub fn newChildContext(self: *Context) *Context {
+        return Context.fromC(c.gcc_jit_context_new_child_context(self.toC()) orelse unreachable);
+    }
+    pub fn dumpReproducerToFile(self: *Context, path: [:0]const u8) void {
+        c.gcc_jit_context_dump_reproducer_to_file(self.toC(), path.ptr);
+    }
+    pub fn enableDump(self: *Context, dumpname: [:0]const u8, out_ptr: *[*:0]u8) void {
+        c.gcc_jit_context_enable_dump(self.toC(), dumpname.ptr, out_ptr);
+    }
 };
 
 pub const Result = opaque {
@@ -194,8 +244,12 @@ pub const Object = opaque {
 
     // Functions itself
     // 1
-    // getContext
-    // getDebugString
+    pub fn getContext(self: *Object) *Context {
+        return Context.fromC(c.gcc_jit_object_get_context(self.toC()) orelse unreachable);
+    }
+    pub fn getDebugString(self: *Object) ?[:0]const u8 {
+        return std.mem.span(c.gcc_jit_object_get_debug_string(self.toC()));
+    }
 };
 
 pub const Location = union(enum) {
@@ -214,7 +268,11 @@ pub const Location = union(enum) {
 
     // Functions itself
     // 1
-    // asObject
+    /// self should not be null
+    pub fn asObject(self: Location) *Object {
+        std.debug.assert(self.toC() != null);
+        return Object.fromC(c.gcc_jit_location_as_object(self.toC() orelse unreachable) orelse unreachable);
+    }
 };
 
 pub const Type = opaque {
@@ -231,14 +289,20 @@ pub const Type = opaque {
 
     // Functions itself
     // 1
-    // asObject
+    pub fn asObject(self: *Type) *Object {
+        return Object.fromC(c.gcc_jit_type_as_object(self.toC()) orelse unreachable);
+    }
 
     // 2
     pub fn getPointer(self: *Type) *Type {
         return Type.fromC(c.gcc_jit_type_get_pointer(self.toC()) orelse unreachable);
     }
-    // getConst
-    // getVolatile
+    pub fn getConst(self: *Type) *Type {
+        return Type.fromC(c.gcc_jit_type_get_const(self.toC()) orelse unreachable);
+    }
+    pub fn getVolatile(self: *Type) *Type {
+        return Type.fromC(c.gcc_jit_type_get_volatile(self.toC()) orelse unreachable);
+    }
 };
 
 pub const Struct = opaque {
@@ -255,8 +319,16 @@ pub const Struct = opaque {
 
     // Functions itself
     // 1
-    // asType
-    // setFields
+    pub fn asType(self: *Struct) *Type {
+        return Type.fromC(c.gcc_jit_struct_as_type(self.toC()) orelse unreachable);
+    }
+    pub fn setFields(self: *Struct, loc: Location, fields: []*Field) void {
+        std.debug.assert(fields.len < std.math.maxInt(c_int));
+
+        const c_fields_slice = @ptrCast([]*Field.c_type, fields);
+
+        c.gcc_jit_struct_set_fields(self.toC(), loc.toC(), @intCast(c_int, c_fields_slice.len), c_fields_slice.ptr);
+    }
 };
 
 pub const Field = opaque {
@@ -273,7 +345,9 @@ pub const Field = opaque {
 
     // Functions itself
     // 1
-    // asObject
+    pub fn asObject(self: *Field) *Object {
+        return Object.fromC(c.gcc_jit_field_as_object(self.toC()) orelse unreachable);
+    }
 };
 
 pub const Function = opaque {
@@ -290,9 +364,15 @@ pub const Function = opaque {
 
     // Functions itself
     // 1
-    // asObject
-    // getParam
-    // dumpToDot
+    pub fn asObject(self: *Function) *Object {
+        return Object.fromC(c.gcc_jit_function_as_object(self.toC()) orelse unreachable);
+    }
+    pub fn getParam(self: *Function, index: c_int) *Param {
+        return Param.fromC(c.gcc_jit_function_get_param(self.toC(), index) orelse unreachable);
+    }
+    pub fn dumpToDot(self: *Function, path: [:0]const u8) void {
+        c.gcc_jit_function_dump_to_dot(self.toC(), path.ptr);
+    }
 
     // 2
     pub fn newBlock(self: *Function, Name: union(enum) { name: [:0]const u8, no_name }) *Block {
@@ -319,8 +399,12 @@ pub const Block = opaque {
 
     // Functions itself
     // 1
-    // asObject
-    // getFunction
+    pub fn asObject(self: *Block) *Object {
+        return Object.fromC(c.gcc_jit_block_as_object(self.toC()) orelse unreachable);
+    }
+    pub fn getFunction(self: *Block) *Function {
+        return Function.fromC(c.gcc_jit_block_get_function(self.toC()) orelse unreachable);
+    }
 
     // 2
     pub fn addEval(self: *Block, loc: Location, rvalue: *Rvalue) void {
@@ -363,13 +447,24 @@ pub const Rvalue = opaque {
 
     // Functions itself
     // 1
-    // asObject
-    // getType
+    pub fn asObject(self: *Rvalue) *Object {
+        return Object.fromC(c.gcc_jit_rvalue_as_object(self.toC()) orelse unreachable);
+    }
+    pub fn getType(self: *Rvalue) *Type {
+        return Type.fromC(c.gcc_jit_rvalue_get_type(self.toC()) orelse unreachable);
+    }
 
     // 2
-    // accessField
-    // dereferenceField
-    // dereference
+    /// self should be struct or union
+    pub fn accessField(self: *Rvalue, loc: Location, field: *Field) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_rvalue_access_field(self.toC(), loc.toC(), field.toC()) orelse unreachable);
+    }
+    pub fn dereferenceField(self: *Rvalue, loc: Location, field: *Field) *Lvalue {
+        return Lvalue.fromC(c.gcc_jit_rvalue_dereference_field(self.toC(), loc.toC(), field.toC()) orelse unreachable);
+    }
+    pub fn dereference(self: *Rvalue, loc: Location) *Lvalue {
+        return Lvalue.fromC(c.gcc_jit_rvalue_dereference(self.toC(), loc.toC()) orelse unreachable);
+    }
 };
 
 pub const Lvalue = opaque {
@@ -386,16 +481,23 @@ pub const Lvalue = opaque {
 
     // Functions itself
     // 1
-    // asObject
+    pub fn asObject(self: *Lvalue) *Object {
+        return Object.fromC(c.gcc_jit_lvalue_as_object(self.toC()) orelse unreachable);
+    }
     pub fn asRvalue(self: *Lvalue) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_lvalue_as_rvalue(self.toC()) orelse unreachable);
     }
 
     // 2
-    // accessField
+    /// when self is struct or union
+    pub fn accessField(self: *Lvalue, loc: Location, field: *Field) *Lvalue {
+        return Lvalue.fromC(c.gcc_jit_lvalue_access_field(self.toC(), loc.toC(), field.toC()) orelse unreachable);
+    }
 
     // 3
-    // getAddress
+    pub fn getAddress(self: *Lvalue, loc: Location) *Rvalue {
+        return Rvalue.fromC(c.gcc_jit_lvalue_get_address(self.toC(), loc.toC()) orelse unreachable);
+    }
 };
 
 pub const Param = opaque {
@@ -412,8 +514,12 @@ pub const Param = opaque {
 
     // Functions itself
     // 1
-    // asObject
-    // asLvalue
+    pub fn asObject(self: *Param) *Object {
+        return Object.fromC(c.gcc_jit_param_as_object(self.toC()) orelse unreachable);
+    }
+    pub fn asLvalue(self: *Param) *Lvalue {
+        return Lvalue.fromC(c.gcc_jit_param_as_lvalue(self.toC()) orelse unreachable);
+    }
     pub fn asRvalue(self: *Param) *Rvalue {
         return Rvalue.fromC(c.gcc_jit_param_as_rvalue(self.toC()) orelse unreachable);
     }
@@ -546,3 +652,7 @@ pub const Comparison = enum(c.enum_gcc_jit_comparison) {
     greater_than = c.GCC_JIT_COMPARISON_GT,
     greater_than_or_equals = c.GCC_JIT_COMPARISON_GE,
 };
+
+test {
+    std.testing.refAllDeclsRecursive(@This());
+}

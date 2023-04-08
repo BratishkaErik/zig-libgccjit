@@ -27,6 +27,8 @@
 // End of original description.
 
 const std = @import("std");
+
+pub const LIBGCCJIT_ABI_VERSION = 0;
 const GccJit = @import("zig-libgccjit");
 
 fn create_code(ctxt: *GccJit.Context) void {

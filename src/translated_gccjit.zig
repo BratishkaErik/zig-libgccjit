@@ -1,13 +1,11 @@
 // TODO:
 //
-// Annotate all conditions for arguments
 // Review all return types
-// Add description from upstream
-// Something for ABI version toggle/check (right now it is for GCC 12.2.0)
+// Add description from upstream (and maybe send doc suggestions to upstream)
 
-const ABI_VERSION = 1;
+const LIBGCCJIT_ABI_VERSION = @import("main.zig").LIBGCCJIT_ABI_VERSION;
 
-const FILE = @import("std").c.FILE;
+const std = @import("std");
 
 pub usingnamespace gcc_jit_context;
 pub const gcc_jit_context = opaque {
@@ -23,7 +21,7 @@ pub const gcc_jit_context = opaque {
     pub extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: enum_gcc_jit_output_kind, output_path: [*:0]const u8) void;
     pub extern fn gcc_jit_context_dump_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8, update_locations: c_int) void;
 
-    pub extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*FILE, flags: c_int, verbosity: c_int) void; // for now "flags" and "verbosity" should be 0
+    pub extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*std.c.FILE, flags: c_int, verbosity: c_int) void; // for now "flags" and "verbosity" should be 0
     pub extern fn gcc_jit_context_get_first_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
     pub extern fn gcc_jit_context_get_last_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
 
@@ -285,15 +283,15 @@ pub const GCC_JIT_COMPARISON_GE: enum_gcc_jit_comparison = 5;
 
 // ABIs
 
-pub usingnamespace if (ABI_VERSION >= 1) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 1) struct {
     pub extern fn gcc_jit_context_add_command_line_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 2) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 2) struct {
     pub extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 3) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 3) struct {
     pub usingnamespace gcc_jit_case;
     /// child of gcc_jit_object
     pub const gcc_jit_case = opaque {
@@ -305,7 +303,7 @@ pub usingnamespace if (ABI_VERSION >= 3) struct {
     pub extern fn gcc_jit_context_new_case(ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) ?*gcc_jit_case;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 4) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 4) struct {
     pub usingnamespace gcc_jit_timer;
     pub const gcc_jit_timer = opaque {
         pub extern fn gcc_jit_timer_new() ?*gcc_jit_timer;
@@ -313,56 +311,56 @@ pub usingnamespace if (ABI_VERSION >= 4) struct {
 
         pub extern fn gcc_jit_timer_push(timer: *gcc_jit_timer, item_name: [*:0]const u8) void;
         pub extern fn gcc_jit_timer_pop(timer: *gcc_jit_timer, item_name: ?[*:0]const u8) void;
-        pub extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *FILE) void;
+        pub extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *std.c.FILE) void;
     };
 
     pub extern fn gcc_jit_context_get_timer(ctxt: *gcc_jit_context) ?*gcc_jit_timer;
     pub extern fn gcc_jit_context_set_timer(ctxt: *gcc_jit_context, timer: *gcc_jit_timer) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 5) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 5) struct {
     pub extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 6) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 6) struct {
     pub extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: *gcc_jit_rvalue, require_tail_call: c_int) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 7) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 7) struct {
     pub extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type; // alignment_in_bytes should be power of 2
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 8) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 8) struct {
     pub extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type; // num_units should be power of 2
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 9) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 9) struct {
     pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 10) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 10) struct {
     pub extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 11) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 11) struct {
     pub extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 12) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 12) struct {
     pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field; // type is int or bool, width should be positive, known size of type
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 13) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
     pub extern fn gcc_jit_version_major() c_int;
     pub extern fn gcc_jit_version_minor() c_int;
     pub extern fn gcc_jit_version_patchlevel() c_int;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 14) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 14) struct {
     pub extern fn gcc_jit_global_set_initializer(global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue; // global should be global
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 15) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 15) struct {
     pub usingnamespace gcc_jit_extended_asm;
     /// child of gcc_jit_object
     pub const gcc_jit_extended_asm = opaque {
@@ -380,7 +378,7 @@ pub usingnamespace if (ABI_VERSION >= 15) struct {
     pub extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 16) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
     pub usingnamespace gcc_jit_function_type;
     /// child of gcc_jit_type
     pub const gcc_jit_function_type = opaque {
@@ -413,15 +411,15 @@ pub usingnamespace if (ABI_VERSION >= 16) struct {
     pub extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 17) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 17) struct {
     pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void; // lvalue should be global
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 18) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 18) struct {
     pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 19) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
     pub extern fn gcc_jit_context_new_array_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, values: [*]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
     pub extern fn gcc_jit_context_new_struct_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, fields: [*]?*gcc_jit_field, values: [*]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
     pub extern fn gcc_jit_context_new_union_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, field: ?*gcc_jit_field, value: ?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
@@ -429,7 +427,7 @@ pub usingnamespace if (ABI_VERSION >= 19) struct {
     pub extern fn gcc_jit_global_set_initializer_rvalue(global: *gcc_jit_lvalue, init_value: *gcc_jit_rvalue) ?*gcc_jit_lvalue; // global->getContext() != null, not imported
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 20) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 20) struct {
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
 
     pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize; // ssize_t
@@ -447,19 +445,19 @@ pub usingnamespace if (ABI_VERSION >= 20) struct {
     pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 21) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 21) struct {
     pub extern fn gcc_jit_context_new_bitcast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 22) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 22) struct {
     pub extern fn gcc_jit_lvalue_set_register_name(lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 23) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 23) struct {
     pub extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
 } else struct {};
 
-pub usingnamespace if (ABI_VERSION >= 24) struct {
+pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 24) struct {
     pub extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void; // bytes should be power of 2
     pub extern fn gcc_jit_lvalue_get_alignment(lvalue: *gcc_jit_lvalue) c_uint;
 } else struct {};

@@ -1,7 +1,7 @@
 // Tutorial part 2: Creating a trivial machine code function
 
 // This is port of C file with example from official documentation
-// https://gcc.gnu.org/onlinedocs/gcc-12.2.0/jit/intro/tutorial01.html
+// https://gcc.gnu.org/onlinedocs/gcc-12.2.0/jit/intro/tutorial02.html#full-example
 
 // Original description of file:
 //
@@ -27,6 +27,8 @@
 // End of original description.
 
 const std = @import("std");
+
+pub const LIBGCCJIT_ABI_VERSION = 0;
 const GccJit = @import("zig-libgccjit");
 
 fn create_code(ctxt: *GccJit.Context) void {

@@ -1,7 +1,14 @@
-// A compiler for the "bf" language.
+// Tutorial part 5: Implementing an Ahead-of-Time compiler
+
+// This is port of C file with example from official documentation
+// https://gcc.gnu.org/onlinedocs/gcc-12.2.0/jit/intro/tutorial05.html
 
 const std = @import("std");
+
+pub const LIBGCCJIT_ABI_VERSION = 0;
 const GccJit = @import("zig-libgccjit");
+
+// A compiler for the "bf" language.
 
 // /* Make "main" function:
 //      int

@@ -1,3 +1,15 @@
+// TODO:
+// review returns in translated_libgccjit.zig and after that errors here
+// after TODOs in translated_libgccjit.zig, add docs and checks here
+// add things from newer ABIs
+// tests
+
+const root = @import("root");
+pub const LIBGCCJIT_ABI_VERSION: comptime_int = if (@hasDecl(root, "LIBGCCJIT_ABI_VERSION"))
+    root.LIBGCCJIT_ABI_VERSION // should be comptime_int too
+else
+    0;
+
 pub const c = @import("translated_gccjit.zig");
 const std = @import("std");
 
@@ -17,7 +29,7 @@ pub const Context = opaque {
     // 1
     pub fn acquire() error{NullContext}!*Context {
         const c_self = c.gcc_jit_context_acquire();
-        return fromC(c_self orelse return error.NullContext);
+        return Context.fromC(c_self orelse return error.NullContext);
     }
     pub fn release(self: *Context) void {
         c.gcc_jit_context_release(self.toC());

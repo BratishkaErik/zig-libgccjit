@@ -36,6 +36,7 @@ pub fn build(b: *std.Build) void {
         "gcc_tutorial_1",
         "gcc_tutorial_2",
         "gcc_tutorial_3",
+        "gcc_tutorial_4",
         "gcc_tutorial_5",
     };
     inline for (examples_names) |example_name| {

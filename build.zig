@@ -64,7 +64,25 @@ pub fn build(b: *std.Build) void {
             example_run_cmd.addArgs(args);
         }
 
+        const example_tests = b.addTest(.{
+            .root_source_file = .{ .path = "examples/" ++ example_name ++ ".zig" },
+            .target = target,
+            .optimize = optimize,
+        });
+
+        example_tests.addAnonymousModule(
+            "zig-libgccjit",
+            .{ .source_file = .{ .path = "src/main.zig" } },
+        );
+
+        example_tests.linkLibC();
+        example_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
+        example_tests.linkSystemLibrary("gccjit");
+
         const example_run_step = b.step("run_" ++ example_name, "Compile and run " ++ example_name);
         example_run_step.dependOn(&example_run_cmd.step);
+
+        const example_test_step = b.step("test_" ++ example_name, "Test " ++ example_name);
+        example_test_step.dependOn(&example_tests.run().step);
     }
 }

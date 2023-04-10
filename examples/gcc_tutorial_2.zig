@@ -56,14 +56,14 @@ fn create_code(ctxt: *GccJit.Context) void {
     block.endWithReturn(.no_location, expr);
 }
 
-pub fn main() !void {
+pub fn main() !u8 {
     const stdout = std.io.getStdOut().writer();
     const stderr = std.io.getStdErr().writer();
 
     // Get a "context" object for working with the library.
     const ctxt = GccJit.Context.acquire() catch {
         try stderr.writeAll("NULL ctxt");
-        return;
+        return 0;
     };
 
     // Set some options on the context.
@@ -76,7 +76,7 @@ pub fn main() !void {
     // Compile the code.
     const result = ctxt.compile() catch {
         try stderr.writeAll("NULL result");
-        return;
+        return 0;
     };
     defer result.release();
 
@@ -86,10 +86,12 @@ pub fn main() !void {
     // Extract the generated code from "result".
     const fn_ptr: *anyopaque = result.getCode("square") catch {
         try stderr.writeAll("NULL fn_ptr");
-        return;
+        return 0;
     };
 
     const fn_type = *const fn (c_int) callconv(.C) c_int;
     const square: fn_type = @ptrCast(fn_type, fn_ptr);
     try stdout.print("result: {}\n", .{square(5)});
+
+    return 0;
 }

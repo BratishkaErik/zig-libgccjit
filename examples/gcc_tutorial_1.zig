@@ -63,13 +63,13 @@ fn create_code(ctxt: *GccJit.Context) void {
     block.endWithVoidReturn(.no_location);
 }
 
-pub fn main() !void {
+pub fn main() !u8 {
     const stderr = std.io.getStdErr().writer();
 
     // Get a "context" object for working with the library.
     const ctxt = GccJit.Context.acquire() catch {
         try stderr.writeAll("NULL ctxt");
-        std.os.exit(1);
+        return 1;
     };
     defer ctxt.release();
 
@@ -83,7 +83,7 @@ pub fn main() !void {
     // Compile the code.
     const result = ctxt.compile() catch {
         try stderr.writeAll("NULL result");
-        std.os.exit(1);
+        return 1;
     };
     defer result.release();
 
@@ -91,10 +91,12 @@ pub fn main() !void {
     const fn_type = *const fn ([*:0]const u8) callconv(.C) void;
     const greet: fn_type = @ptrCast(fn_type, result.getCode("greet") catch {
         try stderr.writeAll("NULL greet");
-        std.os.exit(1);
+        return 1;
     });
 
     // Now call the generated function:
     greet("world");
     greet("ZIG!");
+
+    return 0;
 }

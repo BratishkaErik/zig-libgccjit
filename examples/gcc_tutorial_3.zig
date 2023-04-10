@@ -94,14 +94,14 @@ fn create_code(ctxt: *GccJit.Context) void {
     b_after_loop.endWithReturn(.no_location, sum.asRvalue());
 }
 
-pub fn main() !void {
+pub fn main() !u8 {
     const stdout = std.io.getStdOut().writer();
     const stderr = std.io.getStdErr().writer();
 
     // Get a "context" object for working with the library.
     const ctxt: *GccJit.Context = GccJit.Context.acquire() catch {
         try stderr.writeAll("NULL ctxt");
-        return;
+        return 0;
     };
     defer ctxt.release();
 
@@ -115,7 +115,7 @@ pub fn main() !void {
     // Compile the code.
     const result: *GccJit.Result = ctxt.compile() catch {
         try stderr.writeAll("NULL result");
-        return;
+        return 0;
     };
     defer result.release();
 
@@ -123,10 +123,12 @@ pub fn main() !void {
     const loop_test_fn_type = *const fn (c_int) callconv(.C) c_int;
     const loop_test: loop_test_fn_type = @ptrCast(loop_test_fn_type, result.getCode("loop_test") catch {
         try stderr.writeAll("NULL loop_test");
-        return;
+        return 0;
     });
 
     // Run the generated code.
     const val: c_int = loop_test(10);
     try stdout.print("loop_test returned: {}\n", .{val});
+
+    return 0;
 }

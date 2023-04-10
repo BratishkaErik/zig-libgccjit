@@ -171,7 +171,7 @@ fn bf_compile(filename: [:0]const u8) *GccJit.Context {
 
     var bfc: bf_compiler = undefined;
 
-    @memset(@ptrCast([*]u8, &bfc), 0, @sizeOf(@TypeOf(bfc)));
+    @memset(@ptrCast([*]u8, &bfc), 0, @sizeOf(bf_compiler));
 
     bfc.filename = filename;
     const f_in = cwd.openFileZ(filename, .{ .mode = .read_only }) catch {
@@ -224,7 +224,7 @@ fn bf_compile(filename: [:0]const u8) *GccJit.Context {
 }
 
 /// Entrypoint to the compiler.
-pub fn main() !void {
+pub fn main() !u8 {
     const stderr = std.io.getStdErr().writer();
 
     var gpa = std.heap.GeneralPurposeAllocator(.{}){};
@@ -235,7 +235,7 @@ pub fn main() !void {
 
     if (args.len != 3) {
         try stderr.print("{s}: INPUT_FILE OUTPUT_FILE\n", .{args[0]});
-        std.os.exit(1);
+        return 1;
     }
 
     const input_file: [:0]const u8 = args[1];
@@ -248,11 +248,11 @@ pub fn main() !void {
 
     if (err != null) {
         ctxt.release();
-        std.os.exit(1);
+        return 1;
     }
 
     ctxt.release();
-    return;
+    return 0;
 }
 
 // Use the built compiler to compile the example to an executable:

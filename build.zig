@@ -15,74 +15,23 @@ pub fn build(b: *std.Build) void {
     // set a preferred release mode, allowing the user to decide how to optimize.
     const optimize = b.standardOptimizeOption(.{});
 
-    // Creates a step for unit testing.
-    const exe_tests = b.addTest(.{
+    // Creates a step for unit testing. This only builds the test executable
+    // but does not run it.
+    const main_tests = b.addTest(.{
         .root_source_file = .{ .path = "src/main.zig" },
         .target = target,
         .optimize = optimize,
     });
 
-    exe_tests.linkLibC();
-    exe_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-    exe_tests.linkSystemLibrary("gccjit");
+    main_tests.linkLibC();
+    main_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
+    main_tests.linkSystemLibrary("gccjit");
 
-    // Similar to creating the run step earlier, this exposes a `test` step to
-    // the `zig build --help` menu, providing a way for the user to request
-    // running the unit tests.
-    const test_step = b.step("test", "Run unit tests");
-    test_step.dependOn(&exe_tests.run().step);
+    const run_main_tests = b.addRunArtifact(main_tests);
 
-    const examples_names = .{
-        "gcc_tutorial_1",
-        "gcc_tutorial_2",
-        "gcc_tutorial_3",
-        "gcc_tutorial_4",
-        "gcc_tutorial_5",
-    };
-    inline for (examples_names) |example_name| {
-        const example = b.addExecutable(.{
-            .name = example_name,
-            .root_source_file = .{ .path = "examples/" ++ example_name ++ ".zig" },
-            .target = target,
-            .optimize = optimize,
-        });
-
-        example.addAnonymousModule(
-            "zig-libgccjit",
-            .{ .source_file = .{ .path = "src/main.zig" } },
-        );
-
-        example.linkLibC();
-        example.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-        example.linkSystemLibrary("gccjit");
-
-        example.install();
-
-        const example_run_cmd = example.run();
-        example_run_cmd.step.dependOn(b.getInstallStep());
-        if (b.args) |args| {
-            example_run_cmd.addArgs(args);
-        }
-
-        const example_tests = b.addTest(.{
-            .root_source_file = .{ .path = "examples/" ++ example_name ++ ".zig" },
-            .target = target,
-            .optimize = optimize,
-        });
-
-        example_tests.addAnonymousModule(
-            "zig-libgccjit",
-            .{ .source_file = .{ .path = "src/main.zig" } },
-        );
-
-        example_tests.linkLibC();
-        example_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-        example_tests.linkSystemLibrary("gccjit");
-
-        const example_run_step = b.step("run_" ++ example_name, "Compile and run " ++ example_name);
-        example_run_step.dependOn(&example_run_cmd.step);
-
-        const example_test_step = b.step("test_" ++ example_name, "Test " ++ example_name);
-        example_test_step.dependOn(&example_tests.run().step);
-    }
+    // This creates a build step. It will be visible in the `zig build --help` menu,
+    // and can be selected like this: `zig build test`
+    // This will evaluate the `test` step rather than the default, which is "install".
+    const test_step = b.step("test", "Run library tests");
+    test_step.dependOn(&run_main_tests.step);
 }

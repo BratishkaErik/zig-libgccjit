@@ -7,7 +7,7 @@ pub fn build(b: *std.Build) void {
     // This module contains zig-libgccjit sources
     const zig_libgccjit_module = b.addModule(
         "zig-libgccjit",
-        .{ .source_file = .{ .path = "../../src/main.zig" } },
+        .{ .source_file = .{ .path = "../../src/wrapper.zig" } },
     );
 
     // Standard target options allows the person running `zig build` to choose

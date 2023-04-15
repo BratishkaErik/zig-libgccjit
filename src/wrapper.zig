@@ -19,8 +19,7 @@
 //! You can use `c` field to access latter in raw form.
 
 // TODO:
-// Review returns in bindings.zig and after that errors here
-// After TODOs in bindings.zig, add docs and checks here
+// Add docs (like in "bindings.zig") and checks here, review returns here
 // Add things from newer ABIs
 
 const root = @import("root");

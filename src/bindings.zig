@@ -19,354 +19,1007 @@
 //! For high-level wrapper see "wrapper.zig"
 
 // TODO:
-// Review all return types
-// Add description from upstream (and maybe send doc suggestions to upstream)
+// Send doc suggestions to upstream
+// Review all conditions and checks
 
 const LIBGCCJIT_ABI_VERSION = @import("wrapper.zig").LIBGCCJIT_ABI_VERSION;
 
 const std = @import("std");
 
 pub usingnamespace gcc_jit_context;
+/// A gcc_jit_context encapsulates the state of a compilation.
+/// You can set up options on it, and add types, functions and code, using
+/// the API below.
+///
+/// Invoking gcc_jit_context_compile on it gives you a gcc_jit_result *
+/// (or NULL), representing in-memory machine code.
+///
+/// You can call gcc_jit_context_compile repeatedly on one context, giving
+/// multiple independent results.
+///
+/// Similarly, you can call gcc_jit_context_compile_to_file on a context
+/// to compile to disk.
+///
+/// Eventually you can call gcc_jit_context_release to clean up the
+/// context; any in-memory results created from it are still usable, and
+/// should be cleaned up via gcc_jit_result_release.
 pub const gcc_jit_context = opaque {
+    /// Acquire a JIT-compilation context.
     pub extern fn gcc_jit_context_acquire() ?*gcc_jit_context;
+    /// Release the context.  After this call, it's no longer valid to use
+    /// the ctxt.
     pub extern fn gcc_jit_context_release(ctxt: *gcc_jit_context) void;
 
+    /// Set a string option on the given context.
+    ///
+    /// The context takes a copy of the string, so the
+    /// (const char *) buffer is not needed anymore after the call
+    /// returns.
     pub extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_str_option, value: ?[*:0]const u8) void;
+    /// Set an int option on the given context.
     pub extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_int_option, value: c_int) void;
+    /// Set a boolean option on the given context.
+    ///
+    /// Zero is "false" (the default), non-zero is "true".
     pub extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
 
+    /// Compile the context to in-memory machine code.
+    ///
+    /// This can be called more that once on a given context,
+    /// although any errors that occur will block further compilation.
     pub extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
 
+    /// Compile the context to a file of the given kind.
+    ///
+    /// This can be called more that once on a given context,
+    /// although any errors that occur will block further compilation.
     pub extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: enum_gcc_jit_output_kind, output_path: [*:0]const u8) void;
+    /// To help with debugging: dump a C-like representation to the given path,
+    /// describing what's been set up on the context.
+    ///
+    /// If "update_locations" is true, then also set up gcc_jit_location
+    /// information throughout the context, pointing at the dump file as if it
+    /// were a source file.  This may be of use in conjunction with
+    /// GCC_JIT_BOOL_OPTION_DEBUGINFO to allow stepping through the code in a
+    /// debugger.
     pub extern fn gcc_jit_context_dump_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8, update_locations: c_int) void;
 
-    pub extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*std.c.FILE, flags: c_int, verbosity: c_int) void; // for now "flags" and "verbosity" should be 0
+    /// To help with debugging; enable ongoing logging of the context's
+    /// activity to the given FILE *.
+    ///
+    /// The caller remains responsible for closing "logfile".
+    ///
+    /// Params "flags" and "verbosity" are reserved for future use, and
+    /// must both be 0 for now.
+    pub extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*std.c.FILE, flags: c_int, verbosity: c_int) void;
+    /// To be called after any API call, this gives the first error message
+    /// that occurred on the context.
+    ///
+    /// The returned string is valid for the rest of the lifetime of the
+    /// context.
+    ///
+    /// If no errors occurred, this will be NULL.
     pub extern fn gcc_jit_context_get_first_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
+    /// To be called after any API call, this gives the last error message
+    /// that occurred on the context.
+    ///
+    /// If no errors occurred, this will be NULL.
+    ///
+    /// If non-NULL, the returned string is only guaranteed to be valid until
+    /// the next call to libgccjit relating to this context.
     pub extern fn gcc_jit_context_get_last_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
 
+    /// Creating source code locations for use by the debugger.
+    /// Line and column numbers are 1-based.
     pub extern fn gcc_jit_context_new_location(ctxt: *gcc_jit_context, filename: [*:0]const u8, line: c_int, column: c_int) ?*gcc_jit_location;
 
+    /// TODO
     pub extern fn gcc_jit_context_get_type(ctxt: *gcc_jit_context, type_: enum_gcc_jit_types) ?*gcc_jit_type;
-    pub extern fn gcc_jit_context_get_int_type(ctxt: ?*gcc_jit_context, num_bytes: c_int, is_signed: c_int) ?*gcc_jit_type; // num_bytes should be positive
+    /// Get the integer type of the given size and signedness. TODO num_bytes should be positive
+    pub extern fn gcc_jit_context_get_int_type(ctxt: ?*gcc_jit_context, num_bytes: c_int, is_signed: c_int) ?*gcc_jit_type;
 
-    pub extern fn gcc_jit_context_new_array_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, element_type: *gcc_jit_type, num_elements: c_int) ?*gcc_jit_type; // elements not void, num_elements should be positive
-    pub extern fn gcc_jit_context_new_field(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_field; // type not void
+    /// Given type "T", get type "T[N]" (for a constant N). TODO elements not void, num_elements should be positive
+    pub extern fn gcc_jit_context_new_array_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, element_type: *gcc_jit_type, num_elements: c_int) ?*gcc_jit_type;
+    /// Create a field, for use within a struct or union. TODO type not void
+    pub extern fn gcc_jit_context_new_field(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_field;
 
-    pub extern fn gcc_jit_context_new_struct_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_struct; //maybe fiels constant
+    /// Create a struct type from an array of fields. TODO maybe fields constant
+    pub extern fn gcc_jit_context_new_struct_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_struct;
+    /// Create an opaque struct type.
     pub extern fn gcc_jit_context_new_opaque_struct(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8) ?*gcc_jit_struct;
 
+    /// Unions work similarly to structs.
     pub extern fn gcc_jit_context_new_union_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_type;
-    pub extern fn gcc_jit_context_new_function_ptr_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, return_type: *gcc_jit_type, num_params: c_int, param_types: [*]*gcc_jit_type, is_variadic: c_int) ?*gcc_jit_type; // type not void
-    pub extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_param; // type not void
+    /// TODO type not void
+    pub extern fn gcc_jit_context_new_function_ptr_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, return_type: *gcc_jit_type, num_params: c_int, param_types: [*]*gcc_jit_type, is_variadic: c_int) ?*gcc_jit_type;
+    /// Create a function param. TODO type not void
+    pub extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_param;
 
+    /// Create a function.
     pub extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_function_kind, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
+    /// Create a reference to a builtin function (sometimes called
+    /// intrinsic functions).
     pub extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;
 
-    pub extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue; // "type" not void
+    /// TODO "type" not void
+    pub extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
 
+    /// TODO
     pub extern fn gcc_jit_context_new_rvalue_from_int(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_int) ?*gcc_jit_rvalue;
+    /// TODO
     pub extern fn gcc_jit_context_new_rvalue_from_long(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_long) ?*gcc_jit_rvalue;
-    pub extern fn gcc_jit_context_zero(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue; // should be numeric type
-    pub extern fn gcc_jit_context_one(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue; // should be numeric type
+    /// TODO should be numeric type
+    pub extern fn gcc_jit_context_zero(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    /// TODO should be numeric type
+    pub extern fn gcc_jit_context_one(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    /// TODO
     pub extern fn gcc_jit_context_new_rvalue_from_double(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: f64) ?*gcc_jit_rvalue;
+    /// TODO
     pub extern fn gcc_jit_context_new_rvalue_from_ptr(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type, value: ?*anyopaque) ?*gcc_jit_rvalue;
+    /// TODO
     pub extern fn gcc_jit_context_null(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    /// TODO
     pub extern fn gcc_jit_context_new_string_literal(ctxt: *gcc_jit_context, value: [*:0]const u8) ?*gcc_jit_rvalue;
 
+    /// TODO
     pub extern fn gcc_jit_context_new_unary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_unary_op, result_type: *gcc_jit_type, rvalue: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
+    /// TODO
     pub extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_binary_op, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
+    /// TODO
     pub extern fn gcc_jit_context_new_comparison(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_comparison, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    /// Call of a specific function.
     pub extern fn gcc_jit_context_new_call(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, func: *gcc_jit_function, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    /// Call through a function pointer.
     pub extern fn gcc_jit_context_new_call_through_ptr(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, fn_ptr: *gcc_jit_rvalue, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    /// Type-coercion.
+    ///
+    /// Currently only a limited set of conversions are possible:
+    ///   int <-> float
+    ///   int <-> bool
     pub extern fn gcc_jit_context_new_cast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
 
+    /// TODO
     pub extern fn gcc_jit_context_new_array_access(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, ptr: *gcc_jit_rvalue, index: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
 
+    /// Given an existing JIT context, create a child context.
+    ///
+    /// The child inherits a copy of all option-settings from the parent.
+    ///
+    /// The child can reference objects created within the parent, but not
+    /// vice-versa.
+    ///
+    /// The lifetime of the child context must be bounded by that of the
+    /// parent: you should release a child context before releasing the parent
+    /// context.
+    ///
+    /// If you use a function from a parent context within a child context,
+    /// you have to compile the parent context before you can compile the
+    /// child context, and the gcc_jit_result of the parent context must
+    /// outlive the gcc_jit_result of the child context.
+    ///
+    /// This allows caching of shared initializations.  For example, you could
+    /// create types and declarations of global functions in a parent context
+    /// once within a process, and then create child contexts whenever a
+    /// function or loop becomes hot. Each such child context can be used for
+    /// JIT-compiling just one function or loop, but can reference types
+    /// and helper functions created within the parent context.
+    ///
+    /// Contexts can be arbitrarily nested, provided the above rules are
+    /// followed, but it's probably not worth going above 2 or 3 levels, and
+    /// there will likely be a performance hit for such nesting.
     pub extern fn gcc_jit_context_new_child_context(parent_ctxt: *gcc_jit_context) ?*gcc_jit_context;
+    /// Write C source code into "path" that can be compiled into a
+    /// self-contained executable (i.e. with libgccjit as the only dependency).
+    /// The generated code will attempt to replay the API calls that have been
+    /// made into the given context.
+    ///
+    /// This may be useful when debugging the library or client code, for
+    /// reducing a complicated recipe for reproducing a bug into a simpler
+    /// form.
+    ///
+    /// Typically you need to supply the option "-Wno-unused-variable" when
+    /// compiling the generated file (since the result of each API call is
+    /// assigned to a unique variable within the generated C source, and not
+    /// all are necessarily then used).
     pub extern fn gcc_jit_context_dump_reproducer_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8) void;
+    /// Enable the dumping of a specific set of internal state from the
+    /// compilation, capturing the result in-memory as a buffer.
+    ///
+    /// Parameter "dumpname" corresponds to the equivalent gcc command-line
+    /// option, without the "-fdump-" prefix.
+    /// For example, to get the equivalent of "-fdump-tree-vrp1", supply
+    /// "tree-vrp1".
+    /// The context directly stores the dumpname as a (const char *), so the
+    /// passed string must outlive the context.
+    ///
+    /// gcc_jit_context_compile and gcc_jit_context_to_file
+    /// will capture the dump as a dynamically-allocated buffer, writing
+    /// it to ``*out_ptr``.
+    ///
+    /// The caller becomes responsible for calling
+    ///    free (*out_ptr)
+    /// each time that gcc_jit_context_compile or gcc_jit_context_to_file
+    /// are called.  *out_ptr will be written to, either with the address of a
+    /// buffer, or with NULL if an error occurred.
+    ///
+    /// This API entrypoint is likely to be less stable than the others.
+    /// In particular, both the precise dumpnames, and the format and content
+    /// of the dumps are subject to change.
+    ///
+    /// It exists primarily for writing the library's own test suite.
     pub extern fn gcc_jit_context_enable_dump(ctxt: *gcc_jit_context, dumpname: [*:0]const u8, out_ptr: *[*:0]u8) void;
 };
 
 pub usingnamespace gcc_jit_result;
+/// A gcc_jit_result encapsulates the result of an in-memory compilation.
 pub const gcc_jit_result = opaque {
+    /// Locate a given function within the built machine code.
+    /// This will need to be cast to a function pointer of the
+    /// correct type before it can be called.
     pub extern fn gcc_jit_result_get_code(result: *gcc_jit_result, funcname: [*:0]const u8) ?*anyopaque;
+    /// Locate a given global within the built machine code.
+    /// It must have been created using GCC_JIT_GLOBAL_EXPORTED.
+    /// This is a ptr to the global, so e.g. for an int this is an int *.
     pub extern fn gcc_jit_result_get_global(result: *gcc_jit_result, name: [*:0]const u8) ?*anyopaque;
+    /// Once we're done with the code, this unloads the built .so file.
+    /// This cleans up the result; after calling this, it's no longer
+    /// valid to use the result.
     pub extern fn gcc_jit_result_release(result: *gcc_jit_result) void;
 };
 
 pub usingnamespace gcc_jit_object;
+/// An object created within a context.  Such objects are automatically
+/// cleaned up when the context is released.
+///
+/// The class hierarchy looks like this:
+///
+///   +- gcc_jit_object
+///   +- gcc_jit_location
+///   +- gcc_jit_type
+///      +- gcc_jit_struct
+///      +- gcc_jit_function_type
+///      +- gcc_jit_vector_type
+///   +- gcc_jit_field
+///   +- gcc_jit_function
+///   +- gcc_jit_block
+///   +- gcc_jit_rvalue
+///      +- gcc_jit_lvalue
+///   +- gcc_jit_param
+///   +- gcc_jit_case
+///   +- gcc_jit_extended_asm
 pub const gcc_jit_object = opaque {
+    /// Which context is "obj" within?
     pub extern fn gcc_jit_object_get_context(obj: *gcc_jit_object) ?*gcc_jit_context;
+    /// Get a human-readable description of this object.
+    /// The string buffer is created the first time this is called on a given
+    /// object, and persists until the object's context is released.
     pub extern fn gcc_jit_object_get_debug_string(obj: *gcc_jit_object) ?[*:0]const u8;
 };
 
 pub usingnamespace gcc_jit_location;
-/// child of gcc_jit_object
+/// Creating source code locations for use by the debugger.
+/// Line and column numbers are 1-based.
 pub const gcc_jit_location = opaque {
+    /// Upcasting from location to object.
     pub extern fn gcc_jit_location_as_object(loc: *gcc_jit_location) ?*gcc_jit_object;
 };
 
 pub usingnamespace gcc_jit_type;
-/// child of gcc_jit_object
+/// A gcc_jit_type encapsulates a type e.g. "int" or a "struct foo*".
 pub const gcc_jit_type = opaque {
+    /// Upcasting from type to object.
     pub extern fn gcc_jit_type_as_object(@"type": *gcc_jit_type) ?*gcc_jit_object;
 
+    /// Given type "T", get type "T*".
     pub extern fn gcc_jit_type_get_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    /// Given type "T", get type "const T".
     pub extern fn gcc_jit_type_get_const(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    /// Given type "T", get type "volatile T".
     pub extern fn gcc_jit_type_get_volatile(@"type": *gcc_jit_type) ?*gcc_jit_type;
 };
 
 pub usingnamespace gcc_jit_struct;
-/// child of gcc_jit_type
+/// A gcc_jit_struct encapsulates a struct type, either one that we have
+/// the layout for, or an opaque type.
 pub const gcc_jit_struct = opaque {
+    /// Upcast a struct to a type.
     pub extern fn gcc_jit_struct_as_type(struct_type: *gcc_jit_struct) ?*gcc_jit_type;
+    /// Populating the fields of a formerly-opaque struct type.
+    /// This can only be called once on a given struct type.
     pub extern fn gcc_jit_struct_set_fields(struct_type: *gcc_jit_struct, loc: ?*gcc_jit_location, num_fields: c_int, fields: [*]*gcc_jit_field) void;
 };
 
 pub usingnamespace gcc_jit_field;
-/// child of gcc_jit_object
+/// A gcc_jit_field encapsulates a field within a struct; it is used
+/// when creating a struct type (using gcc_jit_context_new_struct_type).
+/// Fields cannot be shared between structs.
 pub const gcc_jit_field = opaque {
+    /// Upcasting from field to object.
     pub extern fn gcc_jit_field_as_object(field: *gcc_jit_field) ?*gcc_jit_object;
 };
 
 pub usingnamespace gcc_jit_function;
-/// child of gcc_jit_object
+/// A gcc_jit_function encapsulates a function: either one that you're
+/// creating yourself, or a reference to one that you're dynamically
+/// linking to within the rest of the process.
 pub const gcc_jit_function = opaque {
+    /// Upcasting from function to object.
     pub extern fn gcc_jit_function_as_object(func: *gcc_jit_function) ?*gcc_jit_object;
-    pub extern fn gcc_jit_function_get_param(func: *gcc_jit_function, index: c_int) ?*gcc_jit_param; // index >= 0
+    /// Get a specific param of a function by index. TODO index >= 0
+    pub extern fn gcc_jit_function_get_param(func: *gcc_jit_function, index: c_int) ?*gcc_jit_param;
+    /// Emit the function in graphviz format.
     pub extern fn gcc_jit_function_dump_to_dot(func: *gcc_jit_function, path: [*:0]const u8) void;
 
+    /// Create a block.
+    /// The name can be NULL, or you can give it a meaningful name, which
+    /// may show up in dumps of the internal representation, and in error
+    /// messages.
     pub extern fn gcc_jit_function_new_block(func: *gcc_jit_function, name: ?[*:0]const u8) ?*gcc_jit_block;
 
-    pub extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue; // func kind should not be IMPORTED
+    /// TODO func kind should not be IMPORTED
+    pub extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
 };
 
 pub usingnamespace gcc_jit_block;
-/// child of gcc_jit_object
+/// A gcc_jit_block encapsulates a "basic block" of statements within a
+/// function (i.e. with one entry point and one exit point).
+///
+/// Every block within a function must be terminated with a conditional,
+/// a branch, or a return.
+///
+/// The blocks within a function form a directed graph.
+///
+/// The entrypoint to the function is the first block created within
+/// it.
+///
+/// All of the blocks in a function must be reachable via some path from
+/// the first block.
+///
+/// It's OK to have more than one "return" from a function (i.e. multiple
+/// blocks that terminate by returning).
 pub const gcc_jit_block = opaque {
+    /// Upcasting from block to object.
     pub extern fn gcc_jit_block_as_object(block: *gcc_jit_block) ?*gcc_jit_object;
+    /// Which function is this block within?
     pub extern fn gcc_jit_block_get_function(block: *gcc_jit_block) ?*gcc_jit_function;
 
+    /// Add evaluation of an rvalue, discarding the result
+    /// (e.g. a function call that "returns" void).
+    ///
+    /// This is equivalent to this C code:
+    ///
+    ///   (void)expression;
     pub extern fn gcc_jit_block_add_eval(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
+    /// Add evaluation of an rvalue, assigning the result to the given
+    /// lvalue.
+    ///
+    /// This is roughly equivalent to this C code:
+    ///
+    ///   lvalue = rvalue;
     pub extern fn gcc_jit_block_add_assignment(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, rvalue: *gcc_jit_rvalue) void;
+    /// Add evaluation of an rvalue, using the result to modify an
+    /// lvalue.
+    ///
+    /// This is analogous to "+=" and friends:
+    ///
+    ///   lvalue += rvalue;
+    ///   lvalue *= rvalue;
+    ///   lvalue /= rvalue;
+    /// etc
     pub extern fn gcc_jit_block_add_assignment_op(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, op: enum_gcc_jit_binary_op, rvalue: *gcc_jit_rvalue) void;
+    /// Add a no-op textual comment to the internal representation of the
+    /// code.  It will be optimized away, but will be visible in the dumps
+    /// seen via
+    ///   GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE
+    /// and
+    ///   GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE,
+    /// and thus may be of use when debugging how your project's internal
+    /// representation gets converted to the libgccjit IR.
     pub extern fn gcc_jit_block_add_comment(block: *gcc_jit_block, loc: ?*gcc_jit_location, text: [*:0]const u8) void;
+    /// Terminate a block by adding evaluation of an rvalue, branching on the
+    /// result to the appropriate successor block.
+    ///
+    /// This is roughly equivalent to this C code:
+    ///
+    ///   if (boolval)
+    ///     goto on_true;
+    ///   else
+    ///     goto on_false;
+    ///
+    /// block, boolval, on_true, and on_false must be non-NULL.
     pub extern fn gcc_jit_block_end_with_conditional(block: *gcc_jit_block, loc: ?*gcc_jit_location, boolval: *gcc_jit_rvalue, on_true: *gcc_jit_block, on_false: *gcc_jit_block) void;
-    pub extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void; // should be in same function
+    /// Terminate a block by adding a jump to the given target block.
+    ///
+    /// This is roughly equivalent to this C code:
+    ///
+    ///    goto target;
+    /// TODO should be in same function
+    pub extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void;
+    /// Terminate a block by adding evaluation of an rvalue, returning the value.
+    ///
+    /// This is roughly equivalent to this C code:
+    ///
+    ///    return expression;
     pub extern fn gcc_jit_block_end_with_return(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
+    /// Terminate a block by adding a valueless return, for use within a function
+    /// with "void" return type.
+    ///
+    /// This is equivalent to this C code:
+    ///
+    ///    return;
     pub extern fn gcc_jit_block_end_with_void_return(block: *gcc_jit_block, loc: ?*gcc_jit_location) void;
 };
 
 pub usingnamespace gcc_jit_rvalue;
-/// child of gcc_jit_object
+/// A gcc_jit_rvalue is an expression within your code, with some type.
 pub const gcc_jit_rvalue = opaque {
+    /// TODO
     pub extern fn gcc_jit_rvalue_as_object(rvalue: *gcc_jit_rvalue) ?*gcc_jit_object;
+    /// TODO
     pub extern fn gcc_jit_rvalue_get_type(rvalue: *gcc_jit_rvalue) ?*gcc_jit_type;
 
+    /// Accessing a field of an rvalue of struct type, analogous to:
+    ///    (EXPR).field
+    /// in C.
     pub extern fn gcc_jit_rvalue_access_field(struct_or_union: *gcc_jit_rvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_rvalue;
+    /// Accessing a field of an rvalue of pointer type, analogous to:
+    ///    (EXPR)->field
+    /// in C, itself equivalent to (*EXPR).FIELD
     pub extern fn gcc_jit_rvalue_dereference_field(ptr: *gcc_jit_rvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_lvalue;
+    /// Dereferencing a pointer; analogous to:
+    ///   *(EXPR)
     pub extern fn gcc_jit_rvalue_dereference(rvalue: *gcc_jit_rvalue, loc: ?*gcc_jit_location) ?*gcc_jit_lvalue;
 };
 
 pub usingnamespace gcc_jit_lvalue;
-/// child of gcc_jit_rvalue
+/// A gcc_jit_lvalue is a storage location within your code (e.g. a
+/// variable, a parameter, etc).  It is also a gcc_jit_rvalue; use
+/// gcc_jit_lvalue_as_rvalue to cast.
 pub const gcc_jit_lvalue = opaque {
+    /// TODO
     pub extern fn gcc_jit_lvalue_as_object(lvalue: *gcc_jit_lvalue) ?*gcc_jit_object;
+    /// TODO
     pub extern fn gcc_jit_lvalue_as_rvalue(lvalue: *gcc_jit_lvalue) ?*gcc_jit_rvalue;
 
+    /// Accessing a field of an lvalue of struct type, analogous to:
+    ///     (EXPR).field = ...
+    /// in C.
     pub extern fn gcc_jit_lvalue_access_field(struct_or_union: *gcc_jit_lvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_lvalue;
 
+    /// Taking the address of an lvalue; analogous to:
+    ///   &(EXPR)
+    /// in C.
     pub extern fn gcc_jit_lvalue_get_address(lvalue: *gcc_jit_lvalue, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
 };
 
 pub usingnamespace gcc_jit_param;
-/// child of gcc_jit_lvalue
+/// A gcc_jit_param is a function parameter, used when creating a
+/// gcc_jit_function.  It is also a gcc_jit_lvalue (and thus also an
+/// rvalue); use gcc_jit_param_as_lvalue to convert.
 pub const gcc_jit_param = opaque {
+    /// Upcasting from param to object.
     pub extern fn gcc_jit_param_as_object(param: *gcc_jit_param) ?*gcc_jit_object;
+    /// Upcasting from param to lvalue.
     pub extern fn gcc_jit_param_as_lvalue(param: *gcc_jit_param) ?*gcc_jit_lvalue;
-
+    /// Upcasting from param to rvalue.
     pub extern fn gcc_jit_param_as_rvalue(param: *gcc_jit_param) ?*gcc_jit_rvalue;
 };
 
-pub const GCC_JIT_NUM_STR_OPTIONS: c_int = 1;
+/// Options taking string values.
 pub const enum_gcc_jit_str_option = c_uint;
+/// The name of the program, for use as a prefix when printing error
+/// messages to stderr.  If NULL, or default, "libgccjit.so" is used.
 pub const GCC_JIT_STR_OPTION_PROGNAME: enum_gcc_jit_str_option = 0;
+/// TODO
+pub const GCC_JIT_NUM_STR_OPTIONS: enum_gcc_jit_str_option = 1;
 
-pub const GCC_JIT_NUM_INT_OPTIONS: c_int = 1;
+/// Options taking int values.
 pub const enum_gcc_jit_int_option = c_uint;
+/// How much to optimize the code.
+/// Valid values are 0-3, corresponding to GCC's command-line options
+/// -O0 through -O3.
+///
+/// The default value is 0 (unoptimized).
 pub const GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL: enum_gcc_jit_int_option = 0;
+/// TODO
+pub const GCC_JIT_NUM_INT_OPTIONS: enum_gcc_jit_int_option = 1;
 
-pub const GCC_JIT_NUM_BOOL_OPTIONS: c_int = 8;
+/// Options taking boolean values.
+/// These all default to "false".
 pub const enum_gcc_jit_bool_option = c_uint;
+/// If true, gcc_jit_context_compile will attempt to do the right
+/// thing so that if you attach a debugger to the process, it will
+/// be able to inspect variables and step through your code.
+///
+/// Note that you can't step through code unless you set up source
+/// location information for the code (by creating and passing in
+/// gcc_jit_location instances).
 pub const GCC_JIT_BOOL_OPTION_DEBUGINFO: enum_gcc_jit_bool_option = 0;
+/// If true, gcc_jit_context_compile will dump its initial "tree"
+/// representation of your code to stderr (before any
+/// optimizations).
 pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE: enum_gcc_jit_bool_option = 1;
+/// If true, gcc_jit_context_compile will dump the "gimple"
+/// representation of your code to stderr, before any optimizations
+/// are performed.  The dump resembles C code.
 pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE: enum_gcc_jit_bool_option = 2;
+/// If true, gcc_jit_context_compile will dump the final
+/// generated code to stderr, in the form of assembly language.
 pub const GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE: enum_gcc_jit_bool_option = 3;
+/// If true, gcc_jit_context_compile will print information to stderr
+/// on the actions it is performing, followed by a profile showing
+/// the time taken and memory usage of each phase.
 pub const GCC_JIT_BOOL_OPTION_DUMP_SUMMARY: enum_gcc_jit_bool_option = 4;
+/// If true, gcc_jit_context_compile will dump copious
+/// amount of information on what it's doing to various
+/// files within a temporary directory.  Use
+/// GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES (see below) to
+/// see the results.  The files are intended to be human-readable,
+/// but the exact files and their formats are subject to change.
 pub const GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING: enum_gcc_jit_bool_option = 5;
+/// If true, libgccjit will aggressively run its garbage collector, to
+/// shake out bugs (greatly slowing down the compile).  This is likely
+/// to only be of interest to developers *of* the library.  It is
+/// used when running the selftest suite.
 pub const GCC_JIT_BOOL_OPTION_SELFCHECK_GC: enum_gcc_jit_bool_option = 6;
+/// If true, gcc_jit_context_release will not clean up
+/// intermediate files written to the filesystem, and will display
+/// their location on stderr.
 pub const GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES: enum_gcc_jit_bool_option = 7;
+/// TODO
+pub const GCC_JIT_NUM_BOOL_OPTIONS: enum_gcc_jit_bool_option = 8;
 
+/// Kinds of ahead-of-time compilation, for use with
+/// gcc_jit_context_compile_to_file.
 pub const enum_gcc_jit_output_kind = c_uint;
+/// Compile the context to an assembler file.
 pub const GCC_JIT_OUTPUT_KIND_ASSEMBLER: enum_gcc_jit_output_kind = 0;
+/// Compile the context to an object file.
 pub const GCC_JIT_OUTPUT_KIND_OBJECT_FILE: enum_gcc_jit_output_kind = 1;
+/// Compile the context to a dynamic library.
 pub const GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY: enum_gcc_jit_output_kind = 2;
+/// Compile the context to an executable.
 pub const GCC_JIT_OUTPUT_KIND_EXECUTABLE: enum_gcc_jit_output_kind = 3;
 
+/// Access to specific types.
 pub const enum_gcc_jit_types = c_uint;
+/// C's "void" type.
 pub const GCC_JIT_TYPE_VOID: enum_gcc_jit_types = 0;
+/// "void *".
 pub const GCC_JIT_TYPE_VOID_PTR: enum_gcc_jit_types = 1;
 
+/// C++'s bool type; also C99's "_Bool" type, aka "bool" if using
+/// stdbool.h.
 pub const GCC_JIT_TYPE_BOOL: enum_gcc_jit_types = 2;
 
+/// C's "char" (of some signedness).
 pub const GCC_JIT_TYPE_CHAR: enum_gcc_jit_types = 3;
+/// C's "signed char".
 pub const GCC_JIT_TYPE_SIGNED_CHAR: enum_gcc_jit_types = 4;
+/// C's "unsigned char".
 pub const GCC_JIT_TYPE_UNSIGNED_CHAR: enum_gcc_jit_types = 5;
 
+/// C's "signed short".
 pub const GCC_JIT_TYPE_SHORT: enum_gcc_jit_types = 6;
+/// C's "unsigned short".
 pub const GCC_JIT_TYPE_UNSIGNED_SHORT: enum_gcc_jit_types = 7;
 
+/// C's "signed int".
 pub const GCC_JIT_TYPE_INT: enum_gcc_jit_types = 8;
+/// C's "unsigned int".
 pub const GCC_JIT_TYPE_UNSIGNED_INT: enum_gcc_jit_types = 9;
 
+/// C's "signed long".
 pub const GCC_JIT_TYPE_LONG: enum_gcc_jit_types = 10;
+/// C's "unsigned long".
 pub const GCC_JIT_TYPE_UNSIGNED_LONG: enum_gcc_jit_types = 11;
+/// C99's "signed long long".
 pub const GCC_JIT_TYPE_LONG_LONG: enum_gcc_jit_types = 12;
+/// C99's "unsigned long long".
 pub const GCC_JIT_TYPE_UNSIGNED_LONG_LONG: enum_gcc_jit_types = 13;
 
+/// TODO
 pub const GCC_JIT_TYPE_FLOAT: enum_gcc_jit_types = 14;
+/// TODO
 pub const GCC_JIT_TYPE_DOUBLE: enum_gcc_jit_types = 15;
+/// TODO
 pub const GCC_JIT_TYPE_LONG_DOUBLE: enum_gcc_jit_types = 16;
 
+/// C type: (const char *).
 pub const GCC_JIT_TYPE_CONST_CHAR_PTR: enum_gcc_jit_types = 17;
 
-// c lib types
-
+/// The C "size_t" type.
 pub const GCC_JIT_TYPE_SIZE_T: enum_gcc_jit_types = 18;
+/// C type: (FILE *)
 pub const GCC_JIT_TYPE_FILE_PTR: enum_gcc_jit_types = 19;
 
+/// TODO
 pub const GCC_JIT_TYPE_COMPLEX_FLOAT: enum_gcc_jit_types = 20;
+/// TODO
 pub const GCC_JIT_TYPE_COMPLEX_DOUBLE: enum_gcc_jit_types = 21;
+/// TODO
 pub const GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE: enum_gcc_jit_types = 22;
 
+/// Kinds of function.
 pub const enum_gcc_jit_function_kind = c_uint;
+/// Function is defined by the client code and visible
+/// by name outside of the JIT.
 pub const GCC_JIT_FUNCTION_EXPORTED: enum_gcc_jit_function_kind = 0;
+/// Function is defined by the client code, but is invisible
+/// outside of the JIT.  Analogous to a "static" function.
 pub const GCC_JIT_FUNCTION_INTERNAL: enum_gcc_jit_function_kind = 1;
+/// Function is not defined by the client code; we're merely
+/// referring to it.  Analogous to using an "extern" function from a
+/// header file.
 pub const GCC_JIT_FUNCTION_IMPORTED: enum_gcc_jit_function_kind = 2;
+/// Function is only ever inlined into other functions, and is
+/// invisible outside of the JIT.
+///
+/// Analogous to prefixing with "inline" and adding
+/// __attribute__((always_inline)).
+///
+/// Inlining will only occur when the optimization level is
+/// above 0; when optimization is off, this is essentially the
+/// same as GCC_JIT_FUNCTION_INTERNAL.
 pub const GCC_JIT_FUNCTION_ALWAYS_INLINE: enum_gcc_jit_function_kind = 3;
 
+/// Thread local storage model.
 pub const enum_gcc_jit_tls_model = c_uint;
+/// TODO
 pub const GCC_JIT_TLS_MODEL_NONE: enum_gcc_jit_tls_model = 0;
+/// TODO
 pub const GCC_JIT_TLS_MODEL_GLOBAL_DYNAMIC: enum_gcc_jit_tls_model = 1;
+/// TODO
 pub const GCC_JIT_TLS_MODEL_LOCAL_DYNAMIC: enum_gcc_jit_tls_model = 2;
+/// TODO
 pub const GCC_JIT_TLS_MODEL_INITIAL_EXEC: enum_gcc_jit_tls_model = 3;
+/// TODO
 pub const GCC_JIT_TLS_MODEL_LOCAL_EXEC: enum_gcc_jit_tls_model = 4;
 
+/// TODO
 pub const enum_gcc_jit_global_kind = c_uint;
-
+/// Global is defined by the client code and visible
+/// by name outside of this JIT context via gcc_jit_result_get_global.
 pub const GCC_JIT_GLOBAL_EXPORTED: enum_gcc_jit_global_kind = 0;
+/// Global is defined by the client code, but is invisible
+/// outside of this JIT context.  Analogous to a "static" global.
 pub const GCC_JIT_GLOBAL_INTERNAL: enum_gcc_jit_global_kind = 1;
+/// Global is not defined by the client code; we're merely
+/// referring to it.  Analogous to using an "extern" global from a
+/// header file.
 pub const GCC_JIT_GLOBAL_IMPORTED: enum_gcc_jit_global_kind = 2;
 
+/// TODO
 pub const enum_gcc_jit_unary_op = c_uint;
+/// Negate an arithmetic value; analogous to:
+///   -(EXPR)
+/// in C.
 pub const GCC_JIT_UNARY_OP_MINUS: enum_gcc_jit_unary_op = 0;
+/// Bitwise negation of an integer value (one's complement); analogous
+/// to:
+///   ~(EXPR)
+/// in C.
 pub const GCC_JIT_UNARY_OP_BITWISE_NEGATE: enum_gcc_jit_unary_op = 1;
+/// Logical negation of an arithmetic or pointer value; analogous to:
+///   !(EXPR)
+/// in C.
 pub const GCC_JIT_UNARY_OP_LOGICAL_NEGATE: enum_gcc_jit_unary_op = 2;
+/// Absolute value of an arithmetic expression; analogous to:
+///   abs (EXPR)
+/// in C.
 pub const GCC_JIT_UNARY_OP_ABS: enum_gcc_jit_unary_op = 3;
 
+/// TODO
 pub const enum_gcc_jit_binary_op = c_uint;
+/// Addition of arithmetic values; analogous to:
+///   (EXPR_A) + (EXPR_B)
+/// in C.
+/// For pointer addition, use gcc_jit_context_new_array_access.
 pub const GCC_JIT_BINARY_OP_PLUS: enum_gcc_jit_binary_op = 0;
+/// Subtraction of arithmetic values; analogous to:
+///   (EXPR_A) - (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_MINUS: enum_gcc_jit_binary_op = 1;
+/// Multiplication of a pair of arithmetic values; analogous to:
+///   (EXPR_A) * (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_MULT: enum_gcc_jit_binary_op = 2;
+/// Quotient of division of arithmetic values; analogous to:
+///   (EXPR_A) / (EXPR_B)
+/// in C.
+/// The result type affects the kind of division: if the result type is
+/// integer-based, then the result is truncated towards zero, whereas
+/// a floating-point result type indicates floating-point division.
 pub const GCC_JIT_BINARY_OP_DIVIDE: enum_gcc_jit_binary_op = 3;
+/// Remainder of division of arithmetic values; analogous to:
+///   (EXPR_A) % (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_MODULO: enum_gcc_jit_binary_op = 4;
-
+/// Bitwise AND; analogous to:
+///   (EXPR_A) & (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_BITWISE_AND: enum_gcc_jit_binary_op = 5;
+/// Bitwise exclusive OR; analogous to:
+///   (EXPR_A) ^ (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_BITWISE_XOR: enum_gcc_jit_binary_op = 6;
+/// Bitwise inclusive OR; analogous to:
+///   (EXPR_A) | (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_BITWISE_OR: enum_gcc_jit_binary_op = 7;
+/// Logical AND; analogous to:
+///   (EXPR_A) && (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_LOGICAL_AND: enum_gcc_jit_binary_op = 8;
+/// Logical AND; analogous to:
+///   (EXPR_A) && (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_LOGICAL_OR: enum_gcc_jit_binary_op = 9;
-
+/// Left shift; analogous to:
+///   (EXPR_A) << (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_LSHIFT: enum_gcc_jit_binary_op = 10;
+/// Right shift; analogous to:
+///   (EXPR_A) >> (EXPR_B)
+/// in C.
 pub const GCC_JIT_BINARY_OP_RSHIFT: enum_gcc_jit_binary_op = 11;
 
+/// (Comparisons are treated as separate from "binary_op" to save
+/// you having to specify the result_type).
 pub const enum_gcc_jit_comparison = c_uint;
+/// (EXPR_A) == (EXPR_B).
 pub const GCC_JIT_COMPARISON_EQ: enum_gcc_jit_comparison = 0;
+/// (EXPR_A) != (EXPR_B).
 pub const GCC_JIT_COMPARISON_NE: enum_gcc_jit_comparison = 1;
+/// (EXPR_A) < (EXPR_B).
 pub const GCC_JIT_COMPARISON_LT: enum_gcc_jit_comparison = 2;
+/// (EXPR_A) <=(EXPR_B).
 pub const GCC_JIT_COMPARISON_LE: enum_gcc_jit_comparison = 3;
+/// (EXPR_A) > (EXPR_B).
 pub const GCC_JIT_COMPARISON_GT: enum_gcc_jit_comparison = 4;
+/// (EXPR_A) >= (EXPR_B).
 pub const GCC_JIT_COMPARISON_GE: enum_gcc_jit_comparison = 5;
 
-// ABIs
+// ABI versions
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 1) struct {
+    /// Add an arbitrary gcc command-line option to the context.
+    /// The context takes a copy of the string, so the
+    /// (const char *) optname is not needed anymore after the call
+    /// returns.
+    ///
+    /// Note that only some options are likely to be meaningful; there is no
+    /// "frontend" within libgccjit, so typically only those affecting
+    /// optimization and code-generation are likely to be useful.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_1; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_command_line_option
     pub extern fn gcc_jit_context_add_command_line_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 2) struct {
+    // By default, libgccjit will issue an error about unreachable blocks
+    // within a function.
+    //
+    // This option can be used to disable that error.
+    //
+    // This entrypoint was added in LIBGCCJIT_ABI_2; you can test for
+    // its presence using
+    //   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
     pub extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 3) struct {
     pub usingnamespace gcc_jit_case;
-    /// child of gcc_jit_object
+    /// A gcc_jit_case is for use when building multiway branches via
+    /// gcc_jit_block_end_with_switch and represents a range of integer
+    /// values (or an individual integer value) together with an associated
+    /// destination block.
     pub const gcc_jit_case = opaque {
+        /// Upcasting from case to object.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
         pub extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
     };
 
-    pub extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: ?*gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void; // expr should be integer type, num_cases >= 0
+    /// Terminate a block by adding evalation of an rvalue, then performing
+    /// a multiway branch.
+    ///
+    ///  This is roughly equivalent to this C code:
+    ///
+    ///   switch (expr)
+    ///     {
+    ///     default:
+    ///   goto default_block;
+    ///
+    ///     case C0.min_value ... C0.max_value:
+    ///   goto C0.dest_block;
+    ///
+    ///     case C1.min_value ... C1.max_value:
+    ///   goto C1.dest_block;
+    ///
+    ///     ...etc...
+    ///
+    ///     case C[N - 1].min_value ... C[N - 1].max_value:
+    ///   goto C[N - 1].dest_block;
+    ///   }
+    ///
+    /// block, expr, default_block and cases must all be non-NULL.
+    ///
+    /// expr must be of the same integer type as all of the min_value
+    /// and max_value within the cases.
+    ///
+    /// num_cases must be >= 0.
+    ///
+    /// The ranges of the cases must not overlap (or have duplicate
+    /// values).
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
+    pub extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: *gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void;
 
+    /// Create a new gcc_jit_case instance for use in a switch statement.
+    /// min_value and max_value must be constants of integer type.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
     pub extern fn gcc_jit_context_new_case(ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) ?*gcc_jit_case;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 4) struct {
     pub usingnamespace gcc_jit_timer;
     pub const gcc_jit_timer = opaque {
+        /// Create a gcc_jit_timer instance, and start timing.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
         pub extern fn gcc_jit_timer_new() ?*gcc_jit_timer;
+        /// Release a gcc_jit_timer instance.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
         pub extern fn gcc_jit_timer_release(timer: *gcc_jit_timer) void;
-
+        /// Push the given item onto the timing stack.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
         pub extern fn gcc_jit_timer_push(timer: *gcc_jit_timer, item_name: [*:0]const u8) void;
+        /// Pop the top item from the timing stack.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
         pub extern fn gcc_jit_timer_pop(timer: *gcc_jit_timer, item_name: ?[*:0]const u8) void;
+        /// Print timing information to the given stream about activity since
+        /// the timer was started.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
         pub extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *std.c.FILE) void;
     };
 
+    /// Get the timer associated with a context (if any).
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
     pub extern fn gcc_jit_context_get_timer(ctxt: *gcc_jit_context) ?*gcc_jit_timer;
+    /// Associate a gcc_jit_timer instance with a context.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
     pub extern fn gcc_jit_context_set_timer(ctxt: *gcc_jit_context, timer: *gcc_jit_timer) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 5) struct {
+    /// Implementation detail:
+    /// libgccjit internally generates assembler, and uses "driver" code
+    /// for converting it to other formats (e.g. shared libraries).
+    ///
+    /// By default, libgccjit will use an embedded copy of the driver
+    /// code.
+    ///
+    /// This option can be used to instead invoke an external driver executable
+    /// as a subprocess.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_5; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
     pub extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 6) struct {
+    /// Mark/clear a call as needing tail-call optimization.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_6; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_rvalue_set_bool_require_tail_call
     pub extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: *gcc_jit_rvalue, require_tail_call: c_int) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 7) struct {
-    pub extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type; // alignment_in_bytes should be power of 2
+    /// Given type "T", get type:
+    ///
+    ///   T __attribute__ ((aligned (ALIGNMENT_IN_BYTES)))
+    ///
+    /// The alignment must be a power of two.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
+    pub extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 8) struct {
-    pub extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type; // num_units should be power of 2
+    /// Given type "T", get type:
+    ///
+    ///   T  __attribute__ ((vector_size (sizeof(T) * num_units))
+    ///
+    /// T must be integral/floating point; num_units must be a power of two.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
+    pub extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 9) struct {
+    /// Get the address of a function as an rvalue, of function pointer
+    /// type.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_9; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_function_get_address
     pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 10) struct {
+    /// Build a vector rvalue from an array of elements.
+    ///
+    /// "vec_type" should be a vector type, created using gcc_jit_type_get_vector.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_10; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector
     pub extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 11) struct {
+    /// Add an arbitrary gcc driver option to the context.
+    /// The context takes a copy of the string, so the
+    /// (const char *) optname is not needed anymore after the call
+    /// returns.
+    ///
+    /// Note that only some options are likely to be meaningful; there is no
+    /// "frontend" within libgccjit, so typically only those affecting
+    /// assembler and linker are likely to be useful.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_11; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
     pub extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 12) struct {
-    pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field; // type is int or bool, width should be positive, known size of type
+    /// Create a bit field, for use within a struct or union.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_12; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitfield
+    /// TODO type is int or bool, width should be positive, known size of type
+    pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
@@ -376,107 +1029,342 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 14) struct {
-    pub extern fn gcc_jit_global_set_initializer(global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue; // global should be global
+    /// Set an initial value for a global, which must be an array of
+    /// integral type.  Return the global itself.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_14; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_global_set_initializer
+    /// TODO global should be global
+    pub extern fn gcc_jit_global_set_initializer(global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 15) struct {
     pub usingnamespace gcc_jit_extended_asm;
-    /// child of gcc_jit_object
+    /// A gcc_jit_extended_asm represents an assembly language statement,
+    /// analogous to an extended "asm" statement in GCC's C front-end: a series
+    /// of low-level instructions inside a function that convert inputs to
+    /// outputs.
     pub const gcc_jit_extended_asm = opaque {
+        /// Upcasting from extended asm to object.
         pub extern fn gcc_jit_extended_asm_as_object(ext_asm: *gcc_jit_extended_asm) ?*gcc_jit_object;
+        /// Set whether the gcc_jit_extended_asm has side-effects, equivalent to
+        /// the "volatile" qualifier in C's extended asm syntax.
         pub extern fn gcc_jit_extended_asm_set_volatile_flag(ext_asm: *gcc_jit_extended_asm, flag: c_int) void;
+        /// Set the equivalent of the "inline" qualifier in C's extended asm
+        /// syntax.
         pub extern fn gcc_jit_extended_asm_set_inline_flag(ext_asm: *gcc_jit_extended_asm, flag: c_int) void;
+        /// Add an output operand to the extended asm statement.
+        /// "asm_symbolic_name" can be NULL.
+        /// "constraint" and "dest" must be non-NULL.
+        /// This function can't be called on an "asm goto" as such instructions
+        /// can't have outputs
         pub extern fn gcc_jit_extended_asm_add_output_operand(ext_asm: *gcc_jit_extended_asm, asm_symbolic_name: ?[*:0]const u8, constraint: [*:0]const u8, dest: *gcc_jit_lvalue) void;
+        /// Add an input operand to the extended asm statement.
+        /// "asm_symbolic_name" can be NULL.
+        /// "constraint" and "src" must be non-NULL.
         pub extern fn gcc_jit_extended_asm_add_input_operand(ext_asm: *gcc_jit_extended_asm, asm_symbolic_name: ?[*:0]const u8, constraint: [*:0]const u8, src: *gcc_jit_rvalue) void;
+        /// Add "victim" to the list of registers clobbered by the extended
+        /// asm statement.  It must be non-NULL.
         pub extern fn gcc_jit_extended_asm_add_clobber(ext_asm: *gcc_jit_extended_asm, victim: [*:0]const u8) void;
     };
 
+    /// Create a gcc_jit_extended_asm for an extended asm statement
+    /// with no control flow (i.e. without the goto qualifier).
+    ///
+    /// The asm_template parameter  corresponds to the AssemblerTemplate
+    /// within C's extended asm syntax.  It must be non-NULL.
     pub extern fn gcc_jit_block_add_extended_asm(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) ?*gcc_jit_extended_asm;
-    pub extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm; // num_goto_blocks >= 0
+    /// Create a gcc_jit_extended_asm for an extended asm statement
+    /// that may perform jumps, and use it to terminate the given block.
+    /// This is equivalent to the "goto" qualifier in C's extended asm
+    /// syntax.
+    /// TODO num_goto_blocks >= 0
+    pub extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm;
 
+    /// Add "asm_stmts", a set of top-level asm statements, analogous to
+    /// those created by GCC's "basic" asm syntax in C at file scope.
     pub extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
     pub usingnamespace gcc_jit_function_type;
-    /// child of gcc_jit_type
+    /// A gcc_jit_function_type encapsulates a function type.
     pub const gcc_jit_function_type = opaque {
+        /// Given a function type, return its return type.
         pub extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
+        /// Given a function type, return its number of parameters.
         pub extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
+        /// Given a function type, return the type of the specified parameter.
         pub extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
     };
 
     pub usingnamespace gcc_jit_vector_type;
-    /// child of gcc_jit_type
+    /// A gcc_jit_vector_type encapsulates a vector type.
     pub const gcc_jit_vector_type = opaque {
+        /// Given a vector type, return the number of units it contains.
         pub extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
+        /// Given a vector type, return the type of its elements.
         pub extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
     };
 
+    /// Get the return type of a function.
     pub extern fn gcc_jit_function_get_return_type(func: *gcc_jit_function) ?*gcc_jit_type;
+    /// Get the number of params of a function.
     pub extern fn gcc_jit_function_get_param_count(func: *gcc_jit_function) usize;
 
+    /// Get the element type of an array type or NULL if it's not an array.
     pub extern fn gcc_jit_type_dyncast_array(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    /// Return non-zero if the type is a bool.
     pub extern fn gcc_jit_type_is_bool(@"type": *gcc_jit_type) c_int;
+    /// Return non-zero if the type is an integral.
     pub extern fn gcc_jit_type_is_integral(@"type": *gcc_jit_type) c_int;
+    /// Return the type pointed by the pointer type or NULL if it's not a
+    /// pointer.
     pub extern fn gcc_jit_type_is_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    /// Given a type, return a dynamic cast to a struct type or NULL.
     pub extern fn gcc_jit_type_is_struct(@"type": *gcc_jit_type) ?*gcc_jit_struct;
+    /// Given a type, return a dynamic cast to a vector type or NULL.
     pub extern fn gcc_jit_type_dyncast_vector(@"type": *gcc_jit_type) ?*gcc_jit_vector_type;
+    /// Given a type, return the unqualified type, removing "const", "volatile"
+    /// and alignment qualifiers.
     pub extern fn gcc_jit_type_unqualified(@"type": *gcc_jit_type) ?*gcc_jit_type;
 
+    /// Return the function type if it is one or NULL.
     pub extern fn gcc_jit_type_dyncast_function_ptr_type(@"type": *gcc_jit_type) ?*gcc_jit_function_type;
 
-    pub extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field; // usize = size_t
+    /// Get a field by index. TODO struct fiels not null
+    pub extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field;
+    /// Get the number of fields.
     pub extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 17) struct {
-    pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void; // lvalue should be global
+    /// Set the thread-local storage model of a global variable
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_17; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model
+    /// TODO lvalue should be global
+    pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 18) struct {
+    /// Set the link section of a global variable; analogous to:
+    ///   __attribute__((section(".section_name")))
+    /// in C.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_18; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section
     pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
+    /// Create a constructor for an array as an rvalue.
+    ///
+    /// Returns NULL on error.  `values` are copied and
+    /// do not have to outlive the context.
+    ///
+    /// `type` specifies what the constructor will build and has to be
+    /// an array.
+    ///
+    /// `num_values` specifies the number of elements in `values` and
+    /// it can't have more elements than the array type.
+    ///
+    /// Each value in `values` sets the corresponding value in the array.
+    /// If the array type itself has more elements than `values`, the
+    /// left-over elements will be zeroed.
+    ///
+    /// Each value in `values` need to be the same unqualified type as the
+    /// array type's element type.
+    ///
+    /// If `num_values` is 0, the `values` parameter will be
+    /// ignored and zero initialization will be used.
+    ///
+    /// Note that a string literal rvalue can't be used to construct a char
+    /// array.  It needs one rvalue for each char.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    /// #ifdef LIBGCCJIT_HAVE_CTORS
     pub extern fn gcc_jit_context_new_array_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, values: [*]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    /// Create a constructor for a struct as an rvalue.
+    ///
+    /// Returns NULL on error.  The two parameter arrays are copied and
+    /// do not have to outlive the context.
+    ///
+    /// `type` specifies what the constructor will build and has to be
+    /// a struct.
+    ///
+    /// `num_values` specifies the number of elements in `values`.
+    ///
+    /// `fields` need to have the same length as `values`, or be NULL.
+    ///
+    /// If `fields` is null, the values are applied in definition order.
+    ///
+    /// Otherwise, each field in `fields` specifies which field in the struct to
+    /// set to the corresponding value in `values`.  `fields` and `values`
+    /// are paired by index.
+    ///
+    /// Each value has to have the same unqualified type as the field
+    /// it is applied to.
+    ///
+    /// A NULL value element  in `values` is a shorthand for zero initialization
+    /// of the corresponding field.
+    ///
+    /// The fields in `fields` have to be in definition order, but there
+    /// can be gaps.  Any field in the struct that is not specified in
+    /// `fields` will be zeroed.
+    ///
+    /// The fields in `fields` need to be the same objects that were used
+    /// to create the struct.
+    ///
+    /// If `num_values` is 0, the array parameters will be
+    /// ignored and zero initialization will be used.
+    ///
+    /// The constructor rvalue can be used for assignment to locals.
+    /// It can be used to initialize global variables with
+    /// gcc_jit_global_set_initializer_rvalue.  It can also be used as a
+    /// temporary value for function calls and return values.
+    ///
+    /// The constructor can contain nested constructors.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    /// #ifdef LIBGCCJIT_HAVE_CTORS
     pub extern fn gcc_jit_context_new_struct_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, fields: [*]?*gcc_jit_field, values: [*]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    /// Create a constructor for a union as an rvalue.
+    ///
+    /// Returns NULL on error.
+    ///
+    /// `type` specifies what the constructor will build and has to be
+    /// an union.
+    ///
+    /// `field` specifies which field to set.  If it is NULL, the first
+    /// field in the union will be set.  `field` need to be the same
+    /// object that were used to create the union.
+    ///
+    /// `value` specifies what value to set the corresponding field to.
+    /// If `value` is NULL, zero initialization will be used.
+    ///
+    /// Each value has to have the same unqualified type as the field
+    /// it is applied to.
+    ///
+    /// `field` need to be the same objects that were used
+    /// to create the union.
+    ///
+    /// The constructor rvalue can be used for assignment to locals.
+    /// It can be used to initialize global variables with
+    /// gcc_jit_global_set_initializer_rvalue.  It can also be used as a
+    /// temporary value for function calls and return values.
+    ///
+    /// The constructor can contain nested constructors.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    /// #ifdef LIBGCCJIT_HAVE_CTORS
     pub extern fn gcc_jit_context_new_union_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, field: ?*gcc_jit_field, value: ?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
-    pub extern fn gcc_jit_global_set_initializer_rvalue(global: *gcc_jit_lvalue, init_value: *gcc_jit_rvalue) ?*gcc_jit_lvalue; // global->getContext() != null, not imported
+    /// Set the initial value of a global of any type with an rvalue.
+    ///
+    /// The rvalue needs to be a constant expression, e.g. no function calls.
+    ///
+    /// The global can't have the 'kind' GCC_JIT_GLOBAL_IMPORTED.
+    ///
+    /// Use together with gcc_jit_context_new_constructor () to
+    /// initialize structs, unions and arrays.
+    ///
+    /// On success, returns the 'global' parameter unchanged.  Otherwise, NULL.
+    ///
+    /// 'values' is copied and does not have to outlive the context.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    ///   #ifdef LIBGCCJIT_HAVE_CTORS
+    /// TODO global->getContext() != null
+    pub extern fn gcc_jit_global_set_initializer_rvalue(global: *gcc_jit_lvalue, init_value: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 20) struct {
+    /// Given types LTYPE and RTYPE, return non-zero if they are compatible.
+    /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
 
-    pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize; // ssize_t
+    /// Given type "T", get its size.
+    /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
+    pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize;
 
+    /// TODO
     pub const GCC_JIT_TYPE_UINT8_T: enum_gcc_jit_types = 23;
+    /// TODO
     pub const GCC_JIT_TYPE_UINT16_T: enum_gcc_jit_types = 24;
+    /// TODO
     pub const GCC_JIT_TYPE_UINT32_T: enum_gcc_jit_types = 25;
+    /// TODO
     pub const GCC_JIT_TYPE_UINT64_T: enum_gcc_jit_types = 26;
+    /// TODO
     pub const GCC_JIT_TYPE_UINT128_T: enum_gcc_jit_types = 27;
 
+    /// TODO
     pub const GCC_JIT_TYPE_INT8_T: enum_gcc_jit_types = 28;
+    /// TODO
     pub const GCC_JIT_TYPE_INT16_T: enum_gcc_jit_types = 29;
+    /// TODO
     pub const GCC_JIT_TYPE_INT32_T: enum_gcc_jit_types = 30;
+    /// TODO
     pub const GCC_JIT_TYPE_INT64_T: enum_gcc_jit_types = 31;
+    /// TODO
     pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 21) struct {
+    /// Reinterpret a value as another type.
+    ///
+    /// The types must be of the same size.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_21; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast
     pub extern fn gcc_jit_context_new_bitcast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 22) struct {
+    /// Make this variable a register variable and set its register name.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_22; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name
     pub extern fn gcc_jit_lvalue_set_register_name(lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 23) struct {
+    /// By default, libgccjit will print errors to stderr.
+    ///
+    /// This option can be used to disable the printing.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_23; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
     pub extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
 } else struct {};
 
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 24) struct {
-    pub extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void; // bytes should be power of 2
+    /// Set the alignment of a variable.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
+    /// TODO bytes should be power of 2
+    pub extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void;
+    /// Get the alignment of a variable.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
     pub extern fn gcc_jit_lvalue_get_alignment(lvalue: *gcc_jit_lvalue) c_uint;
 } else struct {};

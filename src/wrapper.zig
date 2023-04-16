@@ -20,7 +20,6 @@
 
 // TODO:
 // Add docs (like in "bindings.zig") and checks here, review returns here
-// Add things from newer ABIs
 
 const root = @import("root");
 pub const LIBGCCJIT_ABI_VERSION: comptime_int = if (@hasDecl(root, "LIBGCCJIT_ABI_VERSION"))
@@ -354,6 +353,21 @@ pub const Context = opaque {
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};
+
+    // ABI version 21
+    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 21) struct {
+        pub fn newBitcast(self: *Context, loc: Location, rvalue: *Rvalue, cast_type: *Type) *Rvalue {
+            const c_rvalue = c.gcc_jit_context_new_bitcast(self.toC(), loc.toC(), rvalue.toC(), cast_type.toC());
+            return Rvalue.fromC(c_rvalue orelse unreachable);
+        }
+    } else struct {};
+
+    // ABI version 23
+    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 23) struct {
+        pub fn setBoolPrintErrorsToStderr(self: *Context, enabled: bool) void {
+            c.gcc_jit_context_set_bool_print_errors_to_stderr(self.toC(), @boolToInt(enabled));
+        }
+    } else struct {};
 };
 
 pub const Result = opaque {
@@ -519,6 +533,23 @@ pub const Type = opaque {
         pub fn dyncastFunctionPtrType(self: *Type) error{TypeIsNotFunction}!*FunctionType {
             const c_function_type = c.gcc_jit_type_dyncast_function_ptr_type(self.toC());
             return FunctionType.fromC(c_function_type orelse return error.TypeIsNotFunction);
+        }
+    } else struct {};
+
+    // ABI version 20
+    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 20) struct {
+        pub fn compatibleWith(self: *Type, other_type: *Type) bool {
+            const c_bool = c.gcc_jit_compatible_types(self.toC(), other_type.toC());
+            return c_bool != 0;
+        }
+
+        pub fn getSize(self: *Type) error{TypeIsNotIntegerOrFloat}!usize {
+            const c_ssize_t = c.gcc_jit_type_get_size(self.toC());
+            if (c_ssize_t == -1) {
+                return error.TypeIsNotIntegerOrFloat;
+            } else {
+                return @intCast(usize, c_ssize_t);
+            }
         }
     } else struct {};
 };
@@ -799,6 +830,24 @@ pub const Lvalue = opaque {
         const c_rvalue = c.gcc_jit_lvalue_get_address(self.toC(), loc.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
+
+    // ABI version 22
+    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 22) struct {
+        pub fn setRegisterName(self: *Lvalue, reg_name: [:0]const u8) void {
+            c.gcc_jit_lvalue_set_register_name(self.toC(), reg_name.ptr);
+        }
+    } else struct {};
+
+    // ABI version 24
+    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 24) struct {
+        pub fn setAlignment(self: *Lvalue, bytes: c_uint) void {
+            std.debug.assert(std.math.isPowerOfTwo(bytes));
+            c.gcc_jit_lvalue_set_alignment(self.toC(), bytes);
+        }
+        pub fn getAlignment(self: *Lvalue) c_uint {
+            return c.gcc_jit_lvalue_get_alignment(self.toC());
+        }
+    } else struct {};
 };
 
 // doesn't exist in bindings, but I decided to add it
@@ -1060,52 +1109,64 @@ pub const OutputKind = enum(c.enum_gcc_jit_output_kind) {
     executable = c.GCC_JIT_OUTPUT_KIND_EXECUTABLE,
 };
 
-pub const Types = enum(c.enum_gcc_jit_types) {
-    void = c.GCC_JIT_TYPE_VOID,
-    void_ptr = c.GCC_JIT_TYPE_VOID_PTR,
+pub const Types = blk: {
+    const types_base_enum = enum(c.enum_gcc_jit_types) {
+        void = c.GCC_JIT_TYPE_VOID,
+        void_ptr = c.GCC_JIT_TYPE_VOID_PTR,
 
-    bool = c.GCC_JIT_TYPE_BOOL,
+        bool = c.GCC_JIT_TYPE_BOOL,
 
-    char = c.GCC_JIT_TYPE_CHAR,
-    signed_char = c.GCC_JIT_TYPE_SIGNED_CHAR,
-    unsigned_char = c.GCC_JIT_TYPE_UNSIGNED_CHAR,
+        char = c.GCC_JIT_TYPE_CHAR,
+        signed_char = c.GCC_JIT_TYPE_SIGNED_CHAR,
+        unsigned_char = c.GCC_JIT_TYPE_UNSIGNED_CHAR,
 
-    short = c.GCC_JIT_TYPE_SHORT,
-    unsigned_short = c.GCC_JIT_TYPE_UNSIGNED_SHORT,
+        short = c.GCC_JIT_TYPE_SHORT,
+        unsigned_short = c.GCC_JIT_TYPE_UNSIGNED_SHORT,
 
-    int = c.GCC_JIT_TYPE_INT,
-    unsigned_int = c.GCC_JIT_TYPE_UNSIGNED_INT,
+        int = c.GCC_JIT_TYPE_INT,
+        unsigned_int = c.GCC_JIT_TYPE_UNSIGNED_INT,
 
-    long = c.GCC_JIT_TYPE_LONG,
-    unsigned_long = c.GCC_JIT_TYPE_UNSIGNED_LONG,
-    long_long = c.GCC_JIT_TYPE_LONG_LONG,
-    unsigned_long_long = c.GCC_JIT_TYPE_UNSIGNED_LONG_LONG,
+        long = c.GCC_JIT_TYPE_LONG,
+        unsigned_long = c.GCC_JIT_TYPE_UNSIGNED_LONG,
+        long_long = c.GCC_JIT_TYPE_LONG_LONG,
+        unsigned_long_long = c.GCC_JIT_TYPE_UNSIGNED_LONG_LONG,
 
-    float = c.GCC_JIT_TYPE_FLOAT,
-    double = c.GCC_JIT_TYPE_DOUBLE,
-    long_double = c.GCC_JIT_TYPE_LONG_DOUBLE,
+        float = c.GCC_JIT_TYPE_FLOAT,
+        double = c.GCC_JIT_TYPE_DOUBLE,
+        long_double = c.GCC_JIT_TYPE_LONG_DOUBLE,
 
-    const_char_ptr = c.GCC_JIT_TYPE_CONST_CHAR_PTR,
+        const_char_ptr = c.GCC_JIT_TYPE_CONST_CHAR_PTR,
 
-    // c lib types
-    size_t = c.GCC_JIT_TYPE_SIZE_T,
-    file_ptr = c.GCC_JIT_TYPE_FILE_PTR,
+        // c lib types
+        size_t = c.GCC_JIT_TYPE_SIZE_T,
+        file_ptr = c.GCC_JIT_TYPE_FILE_PTR,
 
-    complex_float = c.GCC_JIT_TYPE_COMPLEX_FLOAT,
-    complex_double = c.GCC_JIT_TYPE_COMPLEX_DOUBLE,
-    complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
+        complex_float = c.GCC_JIT_TYPE_COMPLEX_FLOAT,
+        complex_double = c.GCC_JIT_TYPE_COMPLEX_DOUBLE,
+        complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
+    };
+    // ABI version 20
+    const abi_20_append_enum = if (LIBGCCJIT_ABI_VERSION >= 20) enum(c.enum_gcc_jit_types) {
+        uint8_t = c.GCC_JIT_TYPE_UINT8_T,
+        uint16_t = c.GCC_JIT_TYPE_UINT16_T,
+        uint32_t = c.GCC_JIT_TYPE_UINT32_T,
+        uint64_t = c.GCC_JIT_TYPE_UINT64_T,
+        uint128_t = c.GCC_JIT_TYPE_UINT128_T,
 
-    //uint8_t = c.GCC_JIT_TYPE_UINT8_T,
-    //uint16_t = c.GCC_JIT_TYPE_UINT16_T,
-    //uint32_t = c.GCC_JIT_TYPE_UINT32_T,
-    //uint64_t = c.GCC_JIT_TYPE_UINT64_T,
-    //uint128_t = c.GCC_JIT_TYPE_UINT128_T,
+        int8_t = c.GCC_JIT_TYPE_INT8_T,
+        int16_t = c.GCC_JIT_TYPE_INT16_T,
+        int32_t = c.GCC_JIT_TYPE_INT32_T,
+        int64_t = c.GCC_JIT_TYPE_INT64_T,
+        int128_t = c.GCC_JIT_TYPE_INT128_T,
+    } else enum(c.enum_gcc_jit_types) {};
 
-    //int8_t = c.GCC_JIT_TYPE_INT8_T,
-    //int16_t = c.GCC_JIT_TYPE_INT16_T,
-    //int32_t = c.GCC_JIT_TYPE_INT32_T,
-    //int64_t = c.GCC_JIT_TYPE_INT64_T,
-    //int128_t = c.GCC_JIT_TYPE_INT128_T,
+    const Types_typeInfo = ti: {
+        var T = @typeInfo(types_base_enum);
+        T.Enum.fields = (T.Enum.fields ++ @typeInfo(abi_20_append_enum).Enum.fields);
+        break :ti T;
+    };
+
+    break :blk @Type(Types_typeInfo);
 };
 
 pub const FunctionKind = enum(c.enum_gcc_jit_function_kind) {

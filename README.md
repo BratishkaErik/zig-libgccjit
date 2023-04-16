@@ -4,7 +4,7 @@
 
 This library contains wrapper (in [src/wrapper.zig](src/wrapper.zig)) and raw bindings (in [src/bindings.zig](src/bindings.zig)) for "gccjit" library, specifically C API "libgccjit.h".
 
-Raw bindings file covers ABI versions 0 to 24, but wrapper file currently covers only ABI version 0 to 19 (full coverage is TODO).
+Raw bindings and wrapper covers ABI versions 0 to 24.
 
 Currently it works with Zig 0.11.0-dev (so git-branch "master" now, since 0.11.0 is not released yet).
 

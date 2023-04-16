@@ -1157,6 +1157,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 18) struct {
     /// This API entrypoint was added in LIBGCCJIT_ABI_18; you can test for its
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section
+    /// TODO lvalue should be global? no checks in libgccjit.cc
     pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
 } else struct {};
 

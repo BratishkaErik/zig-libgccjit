@@ -52,7 +52,7 @@ const bf_compiler = struct {
     int_one: *GccJit.Rvalue,
     byte_zero: *GccJit.Rvalue,
     byte_one: *GccJit.Rvalue,
-    data_cells: *GccJit.Lvalue,
+    data_cells: *GccJit.GlobalLvalue,
     idx: *GccJit.Lvalue,
 
     num_open_parens: u8, // actually c_int but we have MAX_OPEN_PARENS equal to 16 so...
@@ -69,7 +69,7 @@ fn fatal_error(bfc: *const bf_compiler, msg: [:0]const u8) noreturn {
 
 /// Get "data_cells[idx]" as an lvalue.
 fn bf_get_current_data(bfc: *const bf_compiler, loc: GccJit.Location) *GccJit.Lvalue {
-    return bfc.ctxt.newArrayAccess(loc, bfc.data_cells.asRvalue(), bfc.idx.asRvalue());
+    return bfc.ctxt.newArrayAccess(loc, bfc.data_cells.toLvalue().asRvalue(), bfc.idx.asRvalue());
 }
 
 /// Get "data_cells[idx] == 0" as a boolean rvalue.
@@ -228,6 +228,7 @@ pub fn main() !u8 {
     const stderr = std.io.getStdErr().writer();
 
     var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    defer _ = gpa.deinit();
     const allocator = gpa.allocator();
 
     const args = try std.process.argsAlloc(allocator);

@@ -114,6 +114,7 @@ fn add_unary_op(@"fn": *toyvm_function, _opcode: opcode, rest_of_line: []const u
     add_op(@"fn", _opcode, operand, linenum);
 }
 
+/// Caller owns result.
 fn get_function_name(allocator: std.mem.Allocator, _filename: []const u8) ![:0]const u8 {
     var filename: []const u8 = undefined;
 
@@ -136,7 +137,7 @@ fn get_function_name(allocator: std.mem.Allocator, _filename: []const u8) ![:0]c
     return funcname;
 }
 
-/// caller will own returned @"fn"
+/// Caller owns result.
 fn toyvm_function_parse(allocator: std.mem.Allocator, filename: [:0]const u8, name: []const u8) !*toyvm_function {
     const stdout = std.io.getStdOut().writer();
     const stderr = std.io.getStdErr().writer();
@@ -155,6 +156,7 @@ fn toyvm_function_parse(allocator: std.mem.Allocator, filename: [:0]const u8, na
 
     // Read the lines of the file.
     while (try f.reader().readUntilDelimiterOrEofAlloc(allocator, '\n', 100_000)) |line| {
+        defer allocator.free(line);
         // Note that this is a terrible parser, but it avoids the need to
         // bring in lex/yacc as a dependency.
         linenum += 1;
@@ -248,9 +250,9 @@ fn toyvm_frame_pop(frame: *toyvm_frame) c_int {
 fn toyvm_frame_dump_stack(frame: *toyvm_frame, out: anytype) !void {
     try out.writeAll("stack:");
     for (0..@intCast(usize, frame.frm_cur_depth)) |i| {
-       try out.print(" {d}", .{frame.frm_stack[i]});
-     }
-   try out.writeAll("\n");
+        try out.print(" {d}", .{frame.frm_stack[i]});
+    }
+    try out.writeAll("\n");
 }
 
 // Execute the given function.
@@ -352,8 +354,6 @@ fn toyvm_function_interpret(@"fn": *toyvm_function, arg: c_int, trace: anytype) 
                 if (x == 1)
                     frame.frm_pc = op.op_operand;
             },
-
-            // else => unreachable, // unknown opcode
         } // end of switch on opcode
     } // end of while loop
 
@@ -431,13 +431,14 @@ const toyvm_compiled_function = struct {
 };
 
 // The main compilation hook.
-
+/// Caller owns result.
 fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) !*toyvm_compiled_function {
     var state: compilation_state = undefined;
 
     @memset(@ptrCast([*]u8, &state), 0, @sizeOf(compilation_state));
 
     const funcname: [:0]const u8 = try get_function_name(allocator, @"fn".fn_filename);
+    defer allocator.free(funcname);
 
     state.ctxt = GccJit.Context.acquire() catch unreachable;
 
@@ -675,8 +676,6 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
                     next_block.?,
                 );
             },
-
-            // else => unreachable,
         } // end of switch on opcode
 
         // Go to the next block.
@@ -699,7 +698,6 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
         toyvm_compiled_code,
         jit_result.getCode(funcname) catch unreachable,
     );
-    // (this leaks "jit_result" and "funcname")
     return toyvm_result;
 }
 
@@ -709,7 +707,7 @@ pub fn main() !u8 {
 
     var gpa = std.heap.GeneralPurposeAllocator(.{}){};
     const allocator = gpa.allocator();
-    //defer _ = gpa.deinit();
+    defer _ = gpa.deinit();
 
     const args = try std.process.argsAlloc(allocator);
     defer std.process.argsFree(allocator, args);
@@ -738,46 +736,11 @@ pub fn main() !u8 {
     const input_for_code = try std.fmt.parseInt(c_int, args[2], 10);
 
     try stdout.print("compiler result: {d}\n", .{code(input_for_code)});
-    
+
     compiled_fn.cf_jit_result.release();
 
     return 0;
 }
 
-// doesn't work now
-test "factorial.toy" {
-    if (true) return error.SkipZigTest;
-
-    const test_script = struct {
-        fn test_script(allocator: std.mem.Allocator, comptime scripts_dir: []const u8, comptime script_name: [:0]const u8, input: c_int, expected_result: c_int) !void {
-            const script_path = (scripts_dir ++ script_name);
-
-            var @"fn": *toyvm_function = try toyvm_function_parse(allocator, script_path, script_name);
-            defer allocator.destroy(@"fn");
-
-            const interpreted_result: c_int = toyvm_function_interpret(@"fn", input, null);
-            try std.testing.expectEqual(expected_result, interpreted_result);
-
-            const compiled_fn: *const toyvm_compiled_function = try toyvm_function_compile(allocator, @"fn");
-            const code: toyvm_compiled_code = compiled_fn.cf_code;
-            defer GccJit.Result.release(compiled_fn.cf_jit_result);
-            
-            const compiled_result: c_int = code(input);
-            try std.testing.expectEqual(expected_result, compiled_result);
-        }
-    }.test_script;
-
-    const allocator = std.testing.allocator;
-
-    const factorial_toy_path = "factorial.toy";
-    const input = 10;
-    const expected_result: c_int = 3628800;
-    
-    try test_script(allocator, "examples/", factorial_toy_path, input, expected_result);
-}
-
-test "fibonacci.toy" {
-    if (true) return error.SkipZigTest;
-    const expected_result: c_int = 55;
-    _ = expected_result;
-}
+// TODO: maybe port tests from tutorial?
+// I'm not sure if they are neccessary as we can do same in build.zig

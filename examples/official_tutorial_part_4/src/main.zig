@@ -435,7 +435,7 @@ const toyvm_compiled_function = struct {
 fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) !*toyvm_compiled_function {
     var state: compilation_state = undefined;
 
-    @memset(@ptrCast([*]u8, &state), 0, @sizeOf(compilation_state));
+    @memset(@ptrCast([*]u8, &state)[0..@sizeOf(compilation_state)], 0x00);
 
     const funcname: [:0]const u8 = try get_function_name(allocator, @"fn".fn_filename);
     defer allocator.free(funcname);

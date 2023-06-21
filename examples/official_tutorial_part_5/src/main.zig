@@ -85,7 +85,7 @@ fn bf_compile_char(bfc: *bf_compiler, ch: u8) void {
     // of each source char.
     if (false) {
         const arg: *GccJit.Rvalue = bfc.ctxt.newRvalueFromInt(bfc.int_type, ch);
-        const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_putchar, &[_]*GccJit.Rvalue{arg});
+        const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_putchar, @constCast(&[_]*GccJit.Rvalue{arg}));
         bfc.curblock.addEval(loc, call);
     }
 
@@ -112,7 +112,7 @@ fn bf_compile_char(bfc: *bf_compiler, ch: u8) void {
 
         '.' => {
             const arg: *GccJit.Rvalue = bfc.ctxt.newCast(loc, bf_get_current_data(bfc, loc).asRvalue(), bfc.int_type);
-            const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_putchar, &[_]*GccJit.Rvalue{arg});
+            const call: *GccJit.Rvalue = bfc.ctxt.newCall(loc, bfc.func_putchar, @constCast(&[_]*GccJit.Rvalue{arg}));
             bfc.curblock.addComment(loc, "'.': putchar ((int)data[idx]);");
             bfc.curblock.addEval(loc, call);
         },
@@ -197,7 +197,7 @@ fn bf_compile(filename: [:0]const u8) *GccJit.Context {
     bfc.func_getchar = bfc.ctxt.newFunction(.no_location, .imported, bfc.int_type, "getchar", &.{}, .not_variadic);
 
     const param_c: *GccJit.Param = bfc.ctxt.newParam(.no_location, bfc.int_type, "c");
-    bfc.func_putchar = bfc.ctxt.newFunction(.no_location, .imported, bfc.void_type, "putchar", &[_]*GccJit.Param{param_c}, .not_variadic);
+    bfc.func_putchar = bfc.ctxt.newFunction(.no_location, .imported, bfc.void_type, "putchar", @constCast(&[_]*GccJit.Param{param_c}), .not_variadic);
 
     bfc.func = make_main(bfc.ctxt);
     bfc.curblock = bfc.func.newBlock(.{ .name = "initial" });

@@ -222,8 +222,8 @@ fn toyvm_function_parse(allocator: std.mem.Allocator, filename: [:0]const u8, na
 }
 
 fn toyvm_function_disassemble_op(@"fn": *toyvm_function, op: *toyvm_op, index: usize, out: anytype) !void {
-    try out.print("{s}:{d}: index {d}: {s}", .{ @"fn".fn_filename, op.op_linenum, index, opcode_names[@enumToInt(op.op_opcode)] });
-    if (@enumToInt(op.op_opcode) >= @enumToInt(FIRST_UNARY_OPCODE))
+    try out.print("{s}:{d}: index {d}: {s}", .{ @"fn".fn_filename, op.op_linenum, index, opcode_names[@intFromEnum(op.op_opcode)] });
+    if (@intFromEnum(op.op_opcode) >= @intFromEnum(FIRST_UNARY_OPCODE))
         try out.print(" {d}", .{op.op_operand});
     try out.writeAll("\n");
 }
@@ -331,7 +331,7 @@ fn toyvm_function_interpret(@"fn": *toyvm_function, arg: c_int, trace: anytype) 
             .BINARY_COMPARE_LT => {
                 y = P.OP();
                 x = P.OP();
-                P.USH(@boolToInt(x < y));
+                P.USH(@intFromBool(x < y));
             },
 
             .RECURSE => {
@@ -466,7 +466,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
 
     // Creating the function.
     state.param_arg = state.ctxt.newParam(state.op_locs[0], state.int_type, "arg");
-    state.@"fn" = state.ctxt.newFunction(state.op_locs[0], .exported, state.int_type, funcname, &[_]*GccJit.Param{state.param_arg}, .not_variadic);
+    state.@"fn" = state.ctxt.newFunction(state.op_locs[0], .exported, state.int_type, funcname, @constCast(&[_]*GccJit.Param{state.param_arg}), .not_variadic);
 
     // Create stack lvalues.
     state.stack = state.@"fn".newLocal(.no_location, state.stack_type, "stack");
@@ -644,7 +644,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
                     state.ctxt.newCall(
                         loc,
                         state.@"fn",
-                        &[_]*GccJit.Rvalue{arg},
+                        @constCast(&[_]*GccJit.Rvalue{arg}),
                     ),
                 );
             },

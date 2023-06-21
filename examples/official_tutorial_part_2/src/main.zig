@@ -47,7 +47,7 @@ fn create_code(ctxt: *GccJit.Context) void {
 
     const int_type: *GccJit.Type = ctxt.getType(.int);
     const param_i: *GccJit.Param = ctxt.newParam(.no_location, int_type, "i");
-    const func: *GccJit.Function = ctxt.newFunction(.no_location, .exported, int_type, "square", &[_]*GccJit.Param{param_i}, .not_variadic);
+    const func: *GccJit.Function = ctxt.newFunction(.no_location, .exported, int_type, "square", @constCast(&[_]*GccJit.Param{param_i}), .not_variadic);
 
     const block: *GccJit.Block = func.newBlock(.no_name);
 

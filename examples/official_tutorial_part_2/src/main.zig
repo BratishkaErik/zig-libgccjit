@@ -90,7 +90,7 @@ pub fn main() !u8 {
     };
 
     const fn_type = *const fn (c_int) callconv(.C) c_int;
-    const square: fn_type = @ptrCast(fn_type, fn_ptr);
+    const square: fn_type = @ptrCast(fn_ptr);
     try stdout.print("result: {}\n", .{square(5)});
 
     return 0;

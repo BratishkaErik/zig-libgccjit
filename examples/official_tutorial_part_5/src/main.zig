@@ -171,7 +171,7 @@ fn bf_compile(filename: [:0]const u8) *GccJit.Context {
 
     var bfc: bf_compiler = undefined;
 
-    @memset(@ptrCast([*]u8, &bfc)[0..@sizeOf(bf_compiler)], 0x00);
+    @memset(@as([*]u8, @ptrCast(&bfc))[0..@sizeOf(bf_compiler)], 0x00);
 
     bfc.filename = filename;
     const f_in = cwd.openFileZ(filename, .{ .mode = .read_only }) catch {

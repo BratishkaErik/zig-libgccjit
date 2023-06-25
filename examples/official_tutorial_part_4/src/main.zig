@@ -101,7 +101,7 @@ const toyvm_frame = struct {
 fn add_op(@"fn": *toyvm_function, _opcode: opcode, operand: c_int, linenum: c_int) void {
     var op: *toyvm_op = undefined;
     std.debug.assert(@"fn".fn_num_ops < MAX_OPS);
-    op = &@"fn".fn_ops[@intCast(usize, @"fn".fn_num_ops)];
+    op = &@"fn".fn_ops[@intCast(@"fn".fn_num_ops)];
     @"fn".fn_num_ops += 1;
     op.op_opcode = _opcode;
     op.op_operand = operand;
@@ -229,7 +229,7 @@ fn toyvm_function_disassemble_op(@"fn": *toyvm_function, op: *toyvm_op, index: u
 }
 
 fn toyvm_function_disassemble(@"fn": *toyvm_function, out: anytype) !void {
-    for (0..@intCast(usize, @"fn".fn_num_ops)) |i| {
+    for (0..@as(usize, @intCast(@"fn".fn_num_ops))) |i| {
         var op: *toyvm_op = &@"fn".fn_ops[i];
         try toyvm_function_disassemble_op(@"fn", op, i, out);
     }
@@ -237,19 +237,19 @@ fn toyvm_function_disassemble(@"fn": *toyvm_function, out: anytype) !void {
 
 fn toyvm_frame_push(frame: *toyvm_frame, arg: c_int) void {
     std.debug.assert(frame.frm_cur_depth < MAX_STACK_DEPTH);
-    frame.frm_stack[@intCast(usize, frame.frm_cur_depth)] = arg;
+    frame.frm_stack[@intCast(frame.frm_cur_depth)] = arg;
     frame.frm_cur_depth += 1;
 }
 
 fn toyvm_frame_pop(frame: *toyvm_frame) c_int {
     std.debug.assert(frame.frm_cur_depth > 0);
     frame.frm_cur_depth -= 1;
-    return frame.frm_stack[@intCast(usize, frame.frm_cur_depth)];
+    return frame.frm_stack[@intCast(frame.frm_cur_depth)];
 }
 
 fn toyvm_frame_dump_stack(frame: *toyvm_frame, out: anytype) !void {
     try out.writeAll("stack:");
-    for (0..@intCast(usize, frame.frm_cur_depth)) |i| {
+    for (0..@as(usize, @intCast(frame.frm_cur_depth))) |i| {
         try out.print(" {d}", .{frame.frm_stack[i]});
     }
     try out.writeAll("\n");
@@ -287,12 +287,12 @@ fn toyvm_function_interpret(@"fn": *toyvm_function, arg: c_int, trace: anytype) 
         var x: c_int = undefined;
         var y: c_int = undefined;
         std.debug.assert(frame.frm_pc < @"fn".fn_num_ops);
-        op = &@"fn".fn_ops[@intCast(usize, frame.frm_pc)];
+        op = &@"fn".fn_ops[@intCast(frame.frm_pc)];
         frame.frm_pc += 1;
 
         if (@hasDecl(@TypeOf(trace), "writeAll")) {
             toyvm_frame_dump_stack(&frame, trace) catch {};
-            toyvm_function_disassemble_op(@"fn", op, @intCast(usize, frame.frm_pc), trace) catch {};
+            toyvm_function_disassemble_op(@"fn", op, @intCast(frame.frm_pc), trace) catch {};
         }
 
         switch (op.op_opcode) {
@@ -435,7 +435,7 @@ const toyvm_compiled_function = struct {
 fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) !*toyvm_compiled_function {
     var state: compilation_state = undefined;
 
-    @memset(@ptrCast([*]u8, &state)[0..@sizeOf(compilation_state)], 0x00);
+    @memset(@as([*]u8, @ptrCast(&state))[0..@sizeOf(compilation_state)], 0x00);
 
     const funcname: [:0]const u8 = try get_function_name(allocator, @"fn".fn_filename);
     defer allocator.free(funcname);
@@ -458,7 +458,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
     state.const_one = state.ctxt.one(state.int_type);
 
     // Create locations.
-    for (0..@intCast(usize, @"fn".fn_num_ops)) |pc| {
+    for (0..@as(usize, @intCast(@"fn".fn_num_ops))) |pc| {
         var op: *toyvm_op = &@"fn".fn_ops[pc];
 
         state.op_locs[pc] = state.ctxt.newLocation(@"fn".fn_filename, op.op_linenum, 0); // column
@@ -481,7 +481,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
     state.initial_block = state.@"fn".newBlock(.{ .name = "initial" });
 
     // Create a block per operation.
-    for (0..@intCast(usize, @"fn".fn_num_ops)) |pc| {
+    for (0..@as(usize, @intCast(@"fn".fn_num_ops))) |pc| {
         var buf: [100:0]u8 = undefined;
         _ = try std.fmt.bufPrintZ(&buf, "instr{d}", .{pc});
         state.op_blocks[pc] = state.@"fn".newBlock(.{ .name = &buf });
@@ -499,7 +499,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
     state.initial_block.endWithJump(state.op_locs[0], state.op_blocks[0]);
 
     // 2nd pass: fill in instructions.
-    for (0..@intCast(usize, @"fn".fn_num_ops)) |pc| {
+    for (0..@as(usize, @intCast(@"fn".fn_num_ops))) |pc| {
         const loc: GccJit.Location = state.op_locs[pc];
 
         const block: *GccJit.Block = state.op_blocks[pc];
@@ -671,7 +671,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
                     // "(bool)x".
                     state.ctxt.newCast(loc, state.x.asRvalue(), state.bool_type),
                     // on_true
-                    state.op_blocks[@intCast(usize, op.op_operand)],
+                    state.op_blocks[@intCast(op.op_operand)],
                     // on_false
                     next_block.?,
                 );
@@ -694,10 +694,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
     var toyvm_result: *toyvm_compiled_function = try allocator.create(toyvm_compiled_function);
 
     toyvm_result.cf_jit_result = jit_result;
-    toyvm_result.cf_code = @ptrCast(
-        toyvm_compiled_code,
-        jit_result.getCode(funcname) catch unreachable,
-    );
+    toyvm_result.cf_code = @ptrCast(jit_result.getCode(funcname) catch unreachable);
     return toyvm_result;
 }
 

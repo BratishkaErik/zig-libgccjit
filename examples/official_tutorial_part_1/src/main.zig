@@ -89,7 +89,7 @@ pub fn main() !u8 {
 
     // Extract the generated code from "result".
     const fn_type = *const fn ([*:0]const u8) callconv(.C) void;
-    const greet: fn_type = @ptrCast(fn_type, result.getCode("greet") catch {
+    const greet: fn_type = @ptrCast(result.getCode("greet") catch {
         try stderr.writeAll("NULL greet");
         return 1;
     });

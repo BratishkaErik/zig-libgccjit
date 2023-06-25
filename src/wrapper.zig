@@ -35,11 +35,11 @@ pub const Context = opaque {
     pub const corresponding_c_struct = c.gcc_jit_context;
 
     pub inline fn toC(self: *Context) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Context {
-        return @ptrCast(*Context, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -125,8 +125,8 @@ pub const Context = opaque {
     pub fn newStructType(self: *Context, loc: Location, name: [:0]const u8, fields: []*Field) *Struct {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
-        const c_fields_slice = @ptrCast([]*Field.corresponding_c_struct, fields);
-        const c_struct = c.gcc_jit_context_new_struct_type(self.toC(), loc.toC(), name.ptr, @intCast(c_int, c_fields_slice.len), c_fields_slice.ptr);
+        const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
+        const c_struct = c.gcc_jit_context_new_struct_type(self.toC(), loc.toC(), name.ptr, @intCast(c_fields_slice.len), c_fields_slice.ptr);
         return Struct.fromC(c_struct orelse unreachable);
     }
     pub fn newOpaqueStruct(self: *Context, loc: Location, name: [:0]const u8) *Struct {
@@ -138,15 +138,15 @@ pub const Context = opaque {
     pub fn newUnionType(self: *Context, loc: Location, name: [:0]const u8, fields: []*Field) *Type {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
-        const c_fields_slice = @ptrCast([]*Field.corresponding_c_struct, fields);
-        const c_type = c.gcc_jit_context_new_union_type(self.toC(), loc.toC(), name.ptr, @intCast(c_int, c_fields_slice.len), c_fields_slice.ptr);
+        const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
+        const c_type = c.gcc_jit_context_new_union_type(self.toC(), loc.toC(), name.ptr, @intCast(c_fields_slice.len), c_fields_slice.ptr);
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn newFunctionPtrType(self: *Context, loc: Location, return_type: *Type, param_types: []*Type, is_variadic: enum(u1) { not_variadic = 0, variadic = 1 }) *Type {
         std.debug.assert(param_types.len < std.math.maxInt(c_int));
 
-        const c_param_types_slice = @ptrCast([]*Type.corresponding_c_struct, param_types);
-        const c_type = c.gcc_jit_context_new_function_ptr_type(self.toC(), loc.toC(), return_type.toC(), @intCast(c_int, c_param_types_slice.len), c_param_types_slice.ptr, @intFromEnum(is_variadic));
+        const c_param_types_slice: []*Type.corresponding_c_struct = @ptrCast(param_types);
+        const c_type = c.gcc_jit_context_new_function_ptr_type(self.toC(), loc.toC(), return_type.toC(), @intCast(c_param_types_slice.len), c_param_types_slice.ptr, @intFromEnum(is_variadic));
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn newParam(self: *Context, loc: Location, param_type: *Type, name: [:0]const u8) *Param {
@@ -159,8 +159,8 @@ pub const Context = opaque {
     pub fn newFunction(self: *Context, loc: Location, kind: FunctionKind, return_type: *Type, name: [:0]const u8, params: []*Param, is_variadic: enum(u1) { not_variadic = 0, variadic = 1 }) *Function {
         std.debug.assert(params.len < std.math.maxInt(c_int));
 
-        const c_params_slice = @ptrCast([]*Param.corresponding_c_struct, params);
-        const c_function = c.gcc_jit_context_new_function(self.toC(), loc.toC(), @intFromEnum(kind), return_type.toC(), name.ptr, @intCast(c_int, c_params_slice.len), c_params_slice.ptr, @intFromEnum(is_variadic));
+        const c_params_slice: []*Param.corresponding_c_struct = @ptrCast(params);
+        const c_function = c.gcc_jit_context_new_function(self.toC(), loc.toC(), @intFromEnum(kind), return_type.toC(), name.ptr, @intCast(c_params_slice.len), c_params_slice.ptr, @intFromEnum(is_variadic));
         return Function.fromC(c_function orelse unreachable);
     }
     pub fn getBuiltinFunction(self: *Context, name: [:0]const u8) *Function {
@@ -228,15 +228,15 @@ pub const Context = opaque {
     pub fn newCall(self: *Context, loc: Location, func: *Function, args: []*Rvalue) *Rvalue {
         std.debug.assert(args.len < std.math.maxInt(c_int));
 
-        const c_args_slice = @ptrCast([]*Rvalue.corresponding_c_struct, args);
-        const c_rvalue = c.gcc_jit_context_new_call(self.toC(), loc.toC(), func.toC(), @intCast(c_int, c_args_slice.len), c_args_slice.ptr);
+        const c_args_slice: []*Rvalue.corresponding_c_struct = @ptrCast(args);
+        const c_rvalue = c.gcc_jit_context_new_call(self.toC(), loc.toC(), func.toC(), @intCast(c_args_slice.len), c_args_slice.ptr);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newCallThroughPtr(self: *Context, loc: Location, fn_ptr: *Rvalue, args: []*Rvalue) *Rvalue {
         std.debug.assert(args.len < std.math.maxInt(c_int));
 
-        const c_args_slice = @ptrCast([]*Rvalue.corresponding_c_struct, args);
-        const c_rvalue = c.gcc_jit_context_new_call_through_ptr(self.toC(), loc.toC(), fn_ptr.toC(), @intCast(c_int, c_args_slice.len), c_args_slice.ptr);
+        const c_args_slice: []*Rvalue.corresponding_c_struct = @ptrCast(args);
+        const c_rvalue = c.gcc_jit_context_new_call_through_ptr(self.toC(), loc.toC(), fn_ptr.toC(), @intCast(c_args_slice.len), c_args_slice.ptr);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newCast(self: *Context, loc: Location, rvalue: *Rvalue, to_type: *Type) *Rvalue {
@@ -305,7 +305,7 @@ pub const Context = opaque {
     // ABI version 10
     pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 10) struct {
         pub fn newRvalueFromVector(self: *Context, loc: Location, vec_type: *Type, elements: []*Rvalue) *Rvalue {
-            const c_elements_slice = @ptrCast([]*Rvalue.corresponding_c_struct, elements);
+            const c_elements_slice: []*Rvalue.corresponding_c_struct = @ptrCast(elements);
             const c_rvalue = c.gcc_jit_context_new_rvalue_from_vector(self.toC(), loc.toC(), vec_type.toC(), c_elements_slice.len, c_elements_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
@@ -338,13 +338,13 @@ pub const Context = opaque {
     // ABI version 19
     pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
         pub fn newArrayConstructor(self: *Context, loc: Location, array_type: *Type, values: []?*Rvalue) *Rvalue {
-            const c_values_slice = @ptrCast([]?*Rvalue.corresponding_c_struct, values);
+            const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
             const c_rvalue = c.gcc_jit_context_new_array_constructor(self.toC(), loc.toC(), array_type.toC(), c_values_slice.len, c_values_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
         pub fn newStructConstructor(self: *Context, loc: Location, struct_type: *Type, fields: []?*Field, values: []?*Rvalue) *Rvalue {
-            const c_fields_slice = @ptrCast([]?*Field.corresponding_c_struct, fields);
-            const c_values_slice = @ptrCast([]?*Rvalue.corresponding_c_struct, values);
+            const c_fields_slice: []?*Field.corresponding_c_struct = @ptrCast(fields);
+            const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
             const c_rvalue = c.gcc_jit_context_new_struct_constructor(self.toC(), loc.toC(), struct_type.toC(), c_values_slice.len, c_fields_slice.ptr, c_values_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
@@ -375,11 +375,11 @@ pub const Result = opaque {
     pub const corresponding_c_struct = c.gcc_jit_result;
 
     pub inline fn toC(self: *Result) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Result {
-        return @ptrCast(*Result, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -402,11 +402,11 @@ pub const Object = opaque {
     pub const corresponding_c_struct = c.gcc_jit_object;
 
     pub inline fn toC(self: *Object) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Object {
-        return @ptrCast(*Object, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -451,11 +451,11 @@ pub const Type = opaque {
     pub const corresponding_c_struct = c.gcc_jit_type;
 
     pub inline fn toC(self: *Type) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Type {
-        return @ptrCast(*Type, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -548,7 +548,7 @@ pub const Type = opaque {
             if (c_ssize_t == -1) {
                 return error.TypeIsNotIntegerOrFloat;
             } else {
-                return @intCast(usize, c_ssize_t);
+                return @intCast(c_ssize_t);
             }
         }
     } else struct {};
@@ -559,11 +559,11 @@ pub const Struct = opaque {
     pub const corresponding_c_struct = c.gcc_jit_struct;
 
     pub inline fn toC(self: *Struct) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Struct {
-        return @ptrCast(*Struct, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -574,9 +574,9 @@ pub const Struct = opaque {
     pub fn setFields(self: *Struct, loc: Location, fields: []*Field) void {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
-        const c_fields_slice = @ptrCast([]*Field.corresponding_c_struct, fields);
+        const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
 
-        c.gcc_jit_struct_set_fields(self.toC(), loc.toC(), @intCast(c_int, c_fields_slice.len), c_fields_slice.ptr);
+        c.gcc_jit_struct_set_fields(self.toC(), loc.toC(), @intCast(c_fields_slice.len), c_fields_slice.ptr);
     }
 
     // ABI version 16
@@ -596,11 +596,11 @@ pub const Field = opaque {
     pub const corresponding_c_struct = c.gcc_jit_field;
 
     pub inline fn toC(self: *Field) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Field {
-        return @ptrCast(*Field, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -616,11 +616,11 @@ pub const Function = opaque {
     pub const corresponding_c_struct = c.gcc_jit_function;
 
     pub inline fn toC(self: *Function) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Function {
-        return @ptrCast(*Function, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -676,11 +676,11 @@ pub const Block = opaque {
     pub const corresponding_c_struct = c.gcc_jit_block;
 
     pub inline fn toC(self: *Block) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Block {
-        return @ptrCast(*Block, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -725,9 +725,9 @@ pub const Block = opaque {
         pub fn endWithSwitch(self: *Block, loc: Location, expr: *Rvalue, default_block: *Block, cases: []*Case) void {
             std.debug.assert(cases.len < std.math.maxInt(c_int));
 
-            const c_cases_slice = @ptrCast([]*Case.corresponding_c_struct, cases);
+            const c_cases_slice: []*Case.corresponding_c_struct = @ptrCast(cases);
 
-            c.gcc_jit_block_end_with_switch(self.toC(), loc.toC(), expr.toC(), default_block.toC(), @intCast(c_int, c_cases_slice.len), c_cases_slice.ptr);
+            c.gcc_jit_block_end_with_switch(self.toC(), loc.toC(), expr.toC(), default_block.toC(), @intCast(c_cases_slice.len), c_cases_slice.ptr);
         }
     } else struct {};
 
@@ -740,8 +740,8 @@ pub const Block = opaque {
         pub fn endWithExtendedAsmGoto(self: *Block, loc: Location, asm_template: [:0]const u8, goto_blocks: []*Block, FallthroughBlock: union(enum) { fallthrough_block: *Block, no_fallthrough_block: void }) *ExtendedAsm {
             std.debug.assert(goto_blocks.len < std.math.maxInt(c_int));
 
-            const c_goto_blocks_slice = @ptrCast([]*Block.corresponding_c_struct, goto_blocks);
-            const c_extended_asm = c.gcc_jit_block_end_with_extended_asm_goto(self.toC(), loc.toC(), asm_template.ptr, @intCast(c_int, c_goto_blocks_slice.len), c_goto_blocks_slice.ptr, if (FallthroughBlock == .fallthrough_block) FallthroughBlock.fallthrough_block.toC() else null);
+            const c_goto_blocks_slice: []*Block.corresponding_c_struct = @ptrCast(goto_blocks);
+            const c_extended_asm = c.gcc_jit_block_end_with_extended_asm_goto(self.toC(), loc.toC(), asm_template.ptr, @intCast(c_goto_blocks_slice.len), c_goto_blocks_slice.ptr, if (FallthroughBlock == .fallthrough_block) FallthroughBlock.fallthrough_block.toC() else null);
             return ExtendedAsm.fromC(c_extended_asm orelse unreachable);
         }
     } else struct {};
@@ -752,11 +752,11 @@ pub const Rvalue = opaque {
     pub const corresponding_c_struct = c.gcc_jit_rvalue;
 
     pub inline fn toC(self: *Rvalue) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Rvalue {
-        return @ptrCast(*Rvalue, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -800,11 +800,11 @@ pub const Lvalue = opaque {
     pub const corresponding_c_struct = c.gcc_jit_lvalue;
 
     pub inline fn toC(self: *Lvalue) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Lvalue {
-        return @ptrCast(*Lvalue, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -857,11 +857,11 @@ pub const GlobalLvalue = opaque {
     pub const corresponding_c_struct = Lvalue.corresponding_c_struct;
 
     pub inline fn toC(self: *GlobalLvalue) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *GlobalLvalue {
-        return @ptrCast(*GlobalLvalue, c_struct);
+        return @ptrCast(c_struct);
     }
 
     pub inline fn toLvalue(self: *GlobalLvalue) *Lvalue {
@@ -907,11 +907,11 @@ pub const Param = opaque {
     pub const corresponding_c_struct = c.gcc_jit_param;
 
     pub inline fn toC(self: *Param) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Param {
-        return @ptrCast(*Param, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -936,11 +936,11 @@ pub const Case = if (LIBGCCJIT_ABI_VERSION >= 3) opaque {
     pub const corresponding_c_struct = c.gcc_jit_case;
 
     pub inline fn toC(self: *Case) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Case {
-        return @ptrCast(*Case, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -957,11 +957,11 @@ pub const Timer = if (LIBGCCJIT_ABI_VERSION >= 4) opaque {
     pub const corresponding_c_struct = c.gcc_jit_timer;
 
     pub inline fn toC(self: *Timer) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *Timer {
-        return @ptrCast(*Timer, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -987,9 +987,9 @@ pub const Timer = if (LIBGCCJIT_ABI_VERSION >= 4) opaque {
 // ABI version 13
 pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
     pub fn getVersion() std.SemanticVersion {
-        const major_version = @intCast(c_uint, c.gcc_jit_version_major());
-        const minor_version = @intCast(c_uint, c.gcc_jit_version_minor());
-        const patchlevel_version = @intCast(c_uint, c.gcc_jit_version_patchlevel());
+        const major_version: c_uint = @intCast(c.gcc_jit_version_major());
+        const minor_version: c_uint = @intCast(c.gcc_jit_version_minor());
+        const patchlevel_version: c_uint = @intCast(c.gcc_jit_version_patchlevel());
 
         const semver = std.SemanticVersion{ .major = major_version, .minor = minor_version, .patch = patchlevel_version };
         return semver;
@@ -1002,11 +1002,11 @@ pub const ExtendedAsm = if (LIBGCCJIT_ABI_VERSION >= 15) opaque {
     pub const corresponding_c_struct = c.gcc_jit_extended_asm;
 
     pub inline fn toC(self: *ExtendedAsm) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *ExtendedAsm {
-        return @ptrCast(*ExtendedAsm, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -1038,11 +1038,11 @@ pub const FunctionType = if (LIBGCCJIT_ABI_VERSION >= 16) opaque {
     pub const corresponding_c_struct = c.gcc_jit_function_type;
 
     pub inline fn toC(self: *FunctionType) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *FunctionType {
-        return @ptrCast(*FunctionType, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself
@@ -1066,11 +1066,11 @@ pub const VectorType = if (LIBGCCJIT_ABI_VERSION >= 16) opaque {
     pub const corresponding_c_struct = c.gcc_jit_vector_type;
 
     pub inline fn toC(self: *VectorType) *corresponding_c_struct {
-        return @ptrCast(*corresponding_c_struct, self);
+        return @ptrCast(self);
     }
 
     pub inline fn fromC(c_struct: *corresponding_c_struct) *VectorType {
-        return @ptrCast(*VectorType, c_struct);
+        return @ptrCast(c_struct);
     }
 
     // Functions itself

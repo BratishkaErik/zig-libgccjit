@@ -121,7 +121,7 @@ pub fn main() !u8 {
 
     // Extract the generated code from "result".
     const loop_test_fn_type = *const fn (c_int) callconv(.C) c_int;
-    const loop_test: loop_test_fn_type = @ptrCast(loop_test_fn_type, result.getCode("loop_test") catch {
+    const loop_test: loop_test_fn_type = @ptrCast(result.getCode("loop_test") catch {
         try stderr.writeAll("NULL loop_test");
         return 0;
     });

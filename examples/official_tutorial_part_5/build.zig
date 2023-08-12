@@ -30,9 +30,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-    exe.linkLibC();
-    exe.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-    exe.linkSystemLibrary("gccjit");
+    link_libgccjit(exe);
     exe.addModule("zig-libgccjit", zig_libgccjit_module);
 
     // This declares intent for the executable to be installed into the
@@ -71,9 +69,7 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-    unit_tests.linkLibC();
-    unit_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
-    unit_tests.linkSystemLibrary("gccjit");
+    link_libgccjit(unit_tests);
     unit_tests.addModule("zig-libgccjit", zig_libgccjit_module);
 
     const run_unit_tests = b.addRunArtifact(unit_tests);
@@ -83,4 +79,10 @@ pub fn build(b: *std.Build) void {
     // running the unit tests.
     const test_step = b.step("test", "Run unit tests");
     test_step.dependOn(&run_unit_tests.step);
+}
+
+pub fn link_libgccjit(step: *std.Build.Step.Compile) void {
+    step.linkLibC();
+    step.addLibraryPath(.{ .path = "/usr/lib/gcc/x86_64-pc-linux-gnu/12/" });
+    step.linkSystemLibrary("gccjit");
 }

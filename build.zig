@@ -24,7 +24,7 @@ pub fn build(b: *std.Build) void {
     });
 
     main_tests.linkLibC();
-    main_tests.addLibraryPath("/usr/lib/gcc/x86_64-pc-linux-gnu/12/");
+    main_tests.addLibraryPath(.{ .path = "/usr/lib/gcc/x86_64-pc-linux-gnu/12/" });
     main_tests.linkSystemLibrary("gccjit");
 
     const run_main_tests = b.addRunArtifact(main_tests);

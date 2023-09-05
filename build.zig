@@ -15,10 +15,15 @@ pub fn build(b: *std.Build) void {
     // set a preferred release mode, allowing the user to decide how to optimize.
     const optimize = b.standardOptimizeOption(.{});
 
+    const exposed_module = b.addModule(
+        "zig-libgccjit",
+        .{ .source_file = .{ .path = "src/wrapper.zig" } },
+    );
+
     // Creates a step for unit testing. This only builds the test executable
     // but does not run it.
     const main_tests = b.addTest(.{
-        .root_source_file = .{ .path = "src/wrapper.zig" },
+        .root_source_file = exposed_module.source_file,
         .target = target,
         .optimize = optimize,
     });

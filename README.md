@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2023 Eric Joldasov
+
+SPDX-License-Identifier: CC0-1.0
+-->
+
 # zig-libgccjit — wrapper and bindings for libgccjit.h
 
 ## Description
@@ -77,14 +83,15 @@ For example of usage see subfolders in [examples/](examples/) folder.
 
 # License
 
-See [LICENSE](LICENSE) file and license notices in source files.
+This project is licensed using [REUSE standard](https://reuse.software/).
+See [LICENSES/](LICENSES/) sub-directory and copyright notices in files.
 
 **IANAL. Following text is not a legal advice, it is only my thoughts and understanding of process** after asking questions in #gnu channel and browsing links from [GNU GPL FAQ links](#gnu-gpl-faq-links) section:
 
 ## Commentary
 
-As of 2023-04-15 both "libgccjit.h" and "zig-libgccjit" are licensed under "GNU GPL version 3 or later",
-because I thought that latter is considered to be derivative work of former.
+As of 2023-04-15 "zig-libgccjit" is licensed under "GNU GPL version 3 or later",
+same as "libgccjit.h", because I thought that latter is considered to be derivative work from former.
 
 ### My understanding of licensing of programs that uses "libgccjit" library with or without this library
 

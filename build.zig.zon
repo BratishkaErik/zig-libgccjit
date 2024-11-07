@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2023 Eric Joldasov
+//
+// SPDX-License-Identifier: CC0-1.0
+
 .{
     .name = "zig-libgccjit",
     .description = "Wrapper and raw bindings for libgccjit.h",

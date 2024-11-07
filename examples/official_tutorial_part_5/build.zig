@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2023 Eric Joldasov
+//
+// SPDX-License-Identifier: CC0-1.0
+
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {

@@ -6,7 +6,32 @@ This library contains wrapper (in [src/wrapper.zig](src/wrapper.zig)) and raw bi
 
 Raw bindings and wrapper covers ABI versions 0 to 24.
 
-Currently it works with Zig 0.11.0 (0.11.1 not tested since not released yet).
+Currently it works with Zig 0.13.0 .
+
+## Adding to your project
+
+First you need to add this project to your build.zig.zon:
+```sh
+zig fetch --save 'git+https://git.sr.ht/~bratishkaerik/zig-libgccjit#main'
+```
+
+Then import module in your build.zig:
+```zig
+const dep_zig_libgccjit = b.dependency("zig-libgccjit", .{
+    .target = target,
+    .optimize = optimize,
+});
+const mod_zig_libgccjit = dep_zig_libgccjit.module("zig-libgccjit");
+
+// You can replace "gccjit" here with any name that you want to
+// use in your "@import" statement.
+exe.root_module.addImport("gccjit", mod_zig_libgccjit);
+```
+
+Now you can import bindings using this syntax:
+```zig
+const gccjit = @import("gccjit");
+```
 
 ## Configuring
 

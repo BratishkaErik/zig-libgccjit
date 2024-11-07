@@ -1,0 +1,16 @@
+.{
+    .name = "zig-libgccjit",
+    .description = "Wrapper and raw bindings for libgccjit.h",
+    .version = "0.0.0",
+
+    // Not checked by Zig yet...
+    .minimum_zig_version = "0.13.0",
+
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "LICENSE",
+        "README.md",
+        "src/",
+    },
+}

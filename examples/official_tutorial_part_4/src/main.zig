@@ -110,7 +110,7 @@ fn add_op(@"fn": *toyvm_function, _opcode: opcode, operand: c_int, linenum: c_in
 
 fn add_unary_op(@"fn": *toyvm_function, _opcode: opcode, rest_of_line: []const u8, linenum: c_int) void {
     const rest_of_line_without_space = std.mem.trim(u8, rest_of_line, " ");
-    var operand = std.fmt.parseInt(c_int, rest_of_line_without_space, 10) catch unreachable;
+    const operand = std.fmt.parseInt(c_int, rest_of_line_without_space, 10) catch unreachable;
     add_op(@"fn", _opcode, operand, linenum);
 }
 
@@ -127,9 +127,9 @@ fn get_function_name(allocator: std.mem.Allocator, _filename: []const u8) ![:0]c
     }
 
     // Copy filename to funcname.
-    var funcname: [:0]u8 = try allocator.allocSentinel(u8, filename.len, '\x00');
+    const funcname: [:0]u8 = try allocator.allocSentinel(u8, filename.len, '\x00');
 
-    std.mem.copy(u8, funcname, filename);
+    @memcpy(funcname, filename);
 
     // Convert "." to NIL terminator.
     std.mem.replaceScalar(u8, funcname, '.', '\x00');
@@ -230,7 +230,7 @@ fn toyvm_function_disassemble_op(@"fn": *toyvm_function, op: *toyvm_op, index: u
 
 fn toyvm_function_disassemble(@"fn": *toyvm_function, out: anytype) !void {
     for (0..@as(usize, @intCast(@"fn".fn_num_ops))) |i| {
-        var op: *toyvm_op = &@"fn".fn_ops[i];
+        const op: *toyvm_op = &@"fn".fn_ops[i];
         try toyvm_function_disassemble_op(@"fn", op, i, out);
     }
 }
@@ -459,7 +459,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
 
     // Create locations.
     for (0..@as(usize, @intCast(@"fn".fn_num_ops))) |pc| {
-        var op: *toyvm_op = &@"fn".fn_ops[pc];
+        const op: *toyvm_op = &@"fn".fn_ops[pc];
 
         state.op_locs[pc] = state.ctxt.newLocation(@"fn".fn_filename, op.op_linenum, 0); // column
     }
@@ -508,7 +508,7 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
         else
             null;
 
-        var op: *toyvm_op = &@"fn".fn_ops[pc];
+        const op: *toyvm_op = &@"fn".fn_ops[pc];
 
         // Helper macros.
 
@@ -716,7 +716,7 @@ pub fn main() !u8 {
 
     const filename: [:0]const u8 = args[1];
 
-    var @"fn": *toyvm_function = try toyvm_function_parse(allocator, filename, filename);
+    const @"fn": *toyvm_function = try toyvm_function_parse(allocator, filename, filename);
     defer allocator.destroy(@"fn");
 
     if (true) {

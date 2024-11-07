@@ -1,0 +1,16 @@
+.{
+    .name = "official_tutorial_part_2",
+    .description = "Ported libgccjit tutorial from official site",
+    .version = "0.0.0",
+
+    // Not checked by Zig yet...
+    .minimum_zig_version = "0.13.0",
+
+    .dependencies = .{
+        .@"zig-libgccjit" = .{
+            .path = "../../",
+        },
+    },
+
+    .paths = .{""},
+}

@@ -8,7 +8,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    const mod_zig_libgccjit = dep_zig_libgccjit.module("zig-libgccjit");
+    const mod_zig_libgccjit = dep_zig_libgccjit.module("wrapper");
 
     const exe = b.addExecutable(.{
         .name = "official_tutorial_part_2",
@@ -16,7 +16,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    exe.root_module.addImport("zig-libgccjit", mod_zig_libgccjit);
+    exe.root_module.addImport("gccjit", mod_zig_libgccjit);
 
     b.installArtifact(exe);
 
@@ -36,7 +36,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    unit_tests.root_module.addImport("zig-libgccjit", mod_zig_libgccjit);
+    unit_tests.root_module.addImport("gccjit", mod_zig_libgccjit);
 
     const run_unit_tests = b.addRunArtifact(unit_tests);
 

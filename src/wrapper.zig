@@ -21,10 +21,10 @@
 // TODO:
 // Add docs (like in "bindings.zig") and checks here, review returns here
 
-const options = @import("options");
-
-pub const c = @import("bindings.zig");
 const std = @import("std");
+
+const options = @import("options");
+const c = @import("raw_bindings");
 
 pub const Context = opaque {
     // Helpers to translate from and to corresponding C struct

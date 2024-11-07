@@ -9,8 +9,8 @@ pub fn build(b: *std.Build) void {
     options.addOption(u32, "abi_version", abi_version);
     const options_mod = options.createModule();
 
-    const wrapper_mod = b.addModule("zig-libgccjit", .{
-        .root_source_file = b.path("src/wrapper.zig"),
+    const mod_raw_bindings = b.addModule("raw_bindings", .{
+        .root_source_file = b.path("src/bindings.zig"),
         .target = target,
         .optimize = optimize,
         .link_libc = true,
@@ -21,18 +21,32 @@ pub fn build(b: *std.Build) void {
             },
         },
     });
-    wrapper_mod.addLibraryPath(.{ .cwd_relative = "/usr/lib/gcc/x86_64-pc-linux-gnu/13/" });
-    wrapper_mod.linkSystemLibrary("gccjit", .{});
+    mod_raw_bindings.addLibraryPath(.{ .cwd_relative = "/usr/lib/gcc/x86_64-pc-linux-gnu/13/" });
+    mod_raw_bindings.linkSystemLibrary("gccjit", .{});
 
-    const main_tests = b.addTest(.{
-        .root_source_file = wrapper_mod.root_source_file.?,
+    const mod_wrapper = b.addModule("wrapper", .{
+        .root_source_file = b.path("src/wrapper.zig"),
         .target = target,
         .optimize = optimize,
-        .link_libc = true,
+        .imports = &.{
+            .{
+                .name = "options",
+                .module = options_mod,
+            },
+            .{
+                .name = "raw_bindings",
+                .module = mod_raw_bindings,
+            },
+        },
+    });
+
+    const main_tests = b.addTest(.{
+        .root_source_file = mod_wrapper.root_source_file.?,
+        .target = target,
+        .optimize = optimize,
     });
     main_tests.root_module.addImport("options", options_mod);
-    main_tests.root_module.addLibraryPath(.{ .cwd_relative = "/usr/lib/gcc/x86_64-pc-linux-gnu/13/" });
-    main_tests.root_module.linkSystemLibrary("gccjit", .{});
+    main_tests.root_module.addImport("raw_bindings", mod_raw_bindings);
 
     const run_main_tests = b.addRunArtifact(main_tests);
 

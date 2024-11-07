@@ -10,36 +10,54 @@ Currently it works with Zig 0.13.0 .
 
 ## Adding to your project
 
+### Dependency
+
 First you need to add this project to your build.zig.zon:
 ```sh
 zig fetch --save 'git+https://git.sr.ht/~bratishkaerik/zig-libgccjit#main'
 ```
 
-Then import module in your build.zig:
+Then import dependency in your build.zig:
 ```zig
 const dep_zig_libgccjit = b.dependency("zig-libgccjit", .{
     .target = target,
     .optimize = optimize,
 });
-const mod_zig_libgccjit = dep_zig_libgccjit.module("zig-libgccjit");
-
-// You can replace "gccjit" here with any name that you want to
-// use in your "@import" statement.
-exe.root_module.addImport("gccjit", mod_zig_libgccjit);
 ```
 
-Now you can import wrapper using this syntax:
+### Wrapper module
+
+```zig
+const mod_gccjit_wrapper = dep_zig_libgccjit.module("wrapper");
+
+// ...
+// You can replace "gccjit" here with any name that you want to
+// use in your "@import" statement.
+exe.root_module.addImport("gccjit", mod_gccjit_wrapper);
+```
+
+In your program:
 ```zig
 const gccjit = @import("gccjit");
 _ = try gccjit.Context.acquire();
 ```
 
-To get raw bindings, access nested `c` namespace instead:
+### Raw bindings module
+
 ```zig
-_ = gccjit.c.gcc_jit_context_acquire();
+const mod_gccjit_raw_bindings = dep_zig_libgccjit.module("raw_bindings");
+
+// ...
+exe.root_module.addImport("gccjit_raw", mod_gccjit_raw_bindings);
 ```
 
-## Configuring
+In your program:
+```zig
+const gccjit_raw = @import("gccjit_raw");
+_ = gccjit.gcc_jit_context_acquire();
+```
+
+## Configuring dependency
 
 To change ABI version (`LIBGCCJIT_ABI_VERSION` from official docs),
 you can pass `abi_version` parameter to `b.dependency` call:

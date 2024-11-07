@@ -32,7 +32,7 @@
 
 const std = @import("std");
 
-const GccJit = @import("zig-libgccjit");
+const GccJit = @import("gccjit");
 
 // Functions are compiled to this function ptr type.
 const toyvm_compiled_code = *const fn (c_int) callconv(.C) c_int;

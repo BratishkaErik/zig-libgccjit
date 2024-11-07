@@ -28,7 +28,7 @@
 
 const std = @import("std");
 
-const GccJit = @import("zig-libgccjit");
+const GccJit = @import("gccjit");
 
 fn create_code(ctxt: *GccJit.Context) void {
     // Simple sum-of-squares, to test conditionals and looping

@@ -22,7 +22,7 @@
 // Send doc suggestions to upstream
 // Review all conditions and checks
 
-const LIBGCCJIT_ABI_VERSION = @import("wrapper.zig").LIBGCCJIT_ABI_VERSION;
+const options = @import("options");
 
 const std = @import("std");
 
@@ -784,7 +784,7 @@ pub const GCC_JIT_COMPARISON_GE: enum_gcc_jit_comparison = 5;
 
 // ABI versions
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 1) struct {
+pub usingnamespace if (options.abi_version >= 1) struct {
     /// Add an arbitrary gcc command-line option to the context.
     /// The context takes a copy of the string, so the
     /// (const char *) optname is not needed anymore after the call
@@ -800,7 +800,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 1) struct {
     pub extern fn gcc_jit_context_add_command_line_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 2) struct {
+pub usingnamespace if (options.abi_version >= 2) struct {
     // By default, libgccjit will issue an error about unreachable blocks
     // within a function.
     //
@@ -812,7 +812,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 2) struct {
     pub extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 3) struct {
+pub usingnamespace if (options.abi_version >= 3) struct {
     pub usingnamespace gcc_jit_case;
     /// A gcc_jit_case is for use when building multiway branches via
     /// gcc_jit_block_end_with_switch and represents a range of integer
@@ -873,7 +873,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 3) struct {
     pub extern fn gcc_jit_context_new_case(ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) ?*gcc_jit_case;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 4) struct {
+pub usingnamespace if (options.abi_version >= 4) struct {
     pub usingnamespace gcc_jit_timer;
     pub const gcc_jit_timer = opaque {
         /// Create a gcc_jit_timer instance, and start timing.
@@ -923,7 +923,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 4) struct {
     pub extern fn gcc_jit_context_set_timer(ctxt: *gcc_jit_context, timer: *gcc_jit_timer) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 5) struct {
+pub usingnamespace if (options.abi_version >= 5) struct {
     /// Implementation detail:
     /// libgccjit internally generates assembler, and uses "driver" code
     /// for converting it to other formats (e.g. shared libraries).
@@ -940,7 +940,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 5) struct {
     pub extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 6) struct {
+pub usingnamespace if (options.abi_version >= 6) struct {
     /// Mark/clear a call as needing tail-call optimization.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_6; you can test for its
@@ -949,7 +949,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 6) struct {
     pub extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: *gcc_jit_rvalue, require_tail_call: c_int) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 7) struct {
+pub usingnamespace if (options.abi_version >= 7) struct {
     /// Given type "T", get type:
     ///
     ///   T __attribute__ ((aligned (ALIGNMENT_IN_BYTES)))
@@ -962,7 +962,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 7) struct {
     pub extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 8) struct {
+pub usingnamespace if (options.abi_version >= 8) struct {
     /// Given type "T", get type:
     ///
     ///   T  __attribute__ ((vector_size (sizeof(T) * num_units))
@@ -975,7 +975,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 8) struct {
     pub extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 9) struct {
+pub usingnamespace if (options.abi_version >= 9) struct {
     /// Get the address of a function as an rvalue, of function pointer
     /// type.
     ///
@@ -985,7 +985,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 9) struct {
     pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 10) struct {
+pub usingnamespace if (options.abi_version >= 10) struct {
     /// Build a vector rvalue from an array of elements.
     ///
     /// "vec_type" should be a vector type, created using gcc_jit_type_get_vector.
@@ -996,7 +996,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 10) struct {
     pub extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 11) struct {
+pub usingnamespace if (options.abi_version >= 11) struct {
     /// Add an arbitrary gcc driver option to the context.
     /// The context takes a copy of the string, so the
     /// (const char *) optname is not needed anymore after the call
@@ -1012,7 +1012,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 11) struct {
     pub extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 12) struct {
+pub usingnamespace if (options.abi_version >= 12) struct {
     /// Create a bit field, for use within a struct or union.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_12; you can test for its
@@ -1022,13 +1022,13 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 12) struct {
     pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
+pub usingnamespace if (options.abi_version >= 13) struct {
     pub extern fn gcc_jit_version_major() c_int;
     pub extern fn gcc_jit_version_minor() c_int;
     pub extern fn gcc_jit_version_patchlevel() c_int;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 14) struct {
+pub usingnamespace if (options.abi_version >= 14) struct {
     /// Set an initial value for a global, which must be an array of
     /// integral type.  Return the global itself.
     ///
@@ -1039,7 +1039,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 14) struct {
     pub extern fn gcc_jit_global_set_initializer(global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 15) struct {
+pub usingnamespace if (options.abi_version >= 15) struct {
     pub usingnamespace gcc_jit_extended_asm;
     /// A gcc_jit_extended_asm represents an assembly language statement,
     /// analogous to an extended "asm" statement in GCC's C front-end: a series
@@ -1087,7 +1087,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 15) struct {
     pub extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
+pub usingnamespace if (options.abi_version >= 16) struct {
     pub usingnamespace gcc_jit_function_type;
     /// A gcc_jit_function_type encapsulates a function type.
     pub const gcc_jit_function_type = opaque {
@@ -1139,7 +1139,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
     pub extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 17) struct {
+pub usingnamespace if (options.abi_version >= 17) struct {
     /// Set the thread-local storage model of a global variable
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_17; you can test for its
@@ -1149,7 +1149,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 17) struct {
     pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 18) struct {
+pub usingnamespace if (options.abi_version >= 18) struct {
     /// Set the link section of a global variable; analogous to:
     ///   __attribute__((section(".section_name")))
     /// in C.
@@ -1161,7 +1161,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 18) struct {
     pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
+pub usingnamespace if (options.abi_version >= 19) struct {
     /// Create a constructor for an array as an rvalue.
     ///
     /// Returns NULL on error.  `values` are copied and
@@ -1287,7 +1287,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
     pub extern fn gcc_jit_global_set_initializer_rvalue(global: *gcc_jit_lvalue, init_value: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 20) struct {
+pub usingnamespace if (options.abi_version >= 20) struct {
     /// Given types LTYPE and RTYPE, return non-zero if they are compatible.
     /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
     /// presence using
@@ -1323,7 +1323,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 20) struct {
     pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 21) struct {
+pub usingnamespace if (options.abi_version >= 21) struct {
     /// Reinterpret a value as another type.
     ///
     /// The types must be of the same size.
@@ -1334,7 +1334,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 21) struct {
     pub extern fn gcc_jit_context_new_bitcast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 22) struct {
+pub usingnamespace if (options.abi_version >= 22) struct {
     /// Make this variable a register variable and set its register name.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_22; you can test for its
@@ -1343,7 +1343,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 22) struct {
     pub extern fn gcc_jit_lvalue_set_register_name(lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 23) struct {
+pub usingnamespace if (options.abi_version >= 23) struct {
     /// By default, libgccjit will print errors to stderr.
     ///
     /// This option can be used to disable the printing.
@@ -1354,7 +1354,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 23) struct {
     pub extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
 } else struct {};
 
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 24) struct {
+pub usingnamespace if (options.abi_version >= 24) struct {
     /// Set the alignment of a variable.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its

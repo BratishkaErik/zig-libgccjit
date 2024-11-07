@@ -21,11 +21,7 @@
 // TODO:
 // Add docs (like in "bindings.zig") and checks here, review returns here
 
-const root = @import("root");
-pub const LIBGCCJIT_ABI_VERSION: comptime_int = if (@hasDecl(root, "LIBGCCJIT_ABI_VERSION"))
-    root.LIBGCCJIT_ABI_VERSION // should be comptime_int too
-else
-    0;
+const options = @import("options");
 
 pub const c = @import("bindings.zig");
 const std = @import("std");
@@ -263,21 +259,21 @@ pub const Context = opaque {
     }
 
     // ABI version 1
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 1) struct {
+    pub usingnamespace if (options.abi_version >= 1) struct {
         pub fn addCommandLineOption(self: *Context, optname: [:0]const u8) void {
             c.gcc_jit_context_add_command_line_option(self.toC(), optname.ptr);
         }
     } else struct {};
 
     // ABI version 2
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 2) struct {
+    pub usingnamespace if (options.abi_version >= 2) struct {
         pub fn setBoolAllowUnreachableBlocks(self: *Context, bool_value: bool) void {
             c.gcc_jit_context_set_bool_allow_unreachable_blocks(self.toC(), @intFromBool(bool_value));
         }
     } else struct {};
 
     // ABI version 3
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 3) struct {
+    pub usingnamespace if (options.abi_version >= 3) struct {
         pub fn newCase(self: *Context, min_value: *Rvalue, max_value: *Rvalue, dest_block: *Block) error{NullCase}!*Case {
             const c_case = c.gcc_jit_context_new_case(self.toC(), min_value.toC(), max_value.toC(), dest_block.toC());
             return Case.fromC(c_case orelse return error.NullCase);
@@ -285,7 +281,7 @@ pub const Context = opaque {
     } else struct {};
 
     // ABI version 4
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 4) struct {
+    pub usingnamespace if (options.abi_version >= 4) struct {
         pub fn getTimer(self: *Context) error{NullTimer}!*Timer {
             const c_timer = c.gcc_jit_context_get_timer(self.toC());
             return Timer.fromC(c_timer orelse return error.NullTimer);
@@ -296,14 +292,14 @@ pub const Context = opaque {
     } else struct {};
 
     // ABI version 5
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 5) struct {
+    pub usingnamespace if (options.abi_version >= 5) struct {
         pub fn setBoolUseExternalDriver(self: *Context, bool_value: bool) void {
             c.gcc_jit_context_set_bool_use_external_driver(self.toC(), @intFromBool(bool_value));
         }
     } else struct {};
 
     // ABI version 10
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 10) struct {
+    pub usingnamespace if (options.abi_version >= 10) struct {
         pub fn newRvalueFromVector(self: *Context, loc: Location, vec_type: *Type, elements: []*Rvalue) *Rvalue {
             const c_elements_slice: []*Rvalue.corresponding_c_struct = @ptrCast(elements);
             const c_rvalue = c.gcc_jit_context_new_rvalue_from_vector(self.toC(), loc.toC(), vec_type.toC(), c_elements_slice.len, c_elements_slice.ptr);
@@ -312,14 +308,14 @@ pub const Context = opaque {
     } else struct {};
 
     // ABI version 11
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 11) struct {
+    pub usingnamespace if (options.abi_version >= 11) struct {
         pub fn addDriverOption(self: *Context, optname: [:0]const u8) void {
             c.gcc_jit_context_add_driver_option(self.toC(), optname.ptr);
         }
     } else struct {};
 
     // ABI version 12
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 12) struct {
+    pub usingnamespace if (options.abi_version >= 12) struct {
         pub fn newBitfield(self: *Context, loc: Location, bitfield_type: *Type, width: c_int, name: [:0]const u8) *Field {
             std.debug.assert(width > 0);
 
@@ -329,14 +325,14 @@ pub const Context = opaque {
     } else struct {};
 
     // ABI version 15
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 15) struct {
+    pub usingnamespace if (options.abi_version >= 15) struct {
         pub fn addTopLevelAsm(self: *Context, loc: Location, asm_statements: [:0]const u8) void {
             c.gcc_jit_context_add_top_level_asm(self.toC(), loc.toC(), asm_statements.ptr);
         }
     } else struct {};
 
     // ABI version 19
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
+    pub usingnamespace if (options.abi_version >= 19) struct {
         pub fn newArrayConstructor(self: *Context, loc: Location, array_type: *Type, values: []?*Rvalue) *Rvalue {
             const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
             const c_rvalue = c.gcc_jit_context_new_array_constructor(self.toC(), loc.toC(), array_type.toC(), c_values_slice.len, c_values_slice.ptr);
@@ -355,7 +351,7 @@ pub const Context = opaque {
     } else struct {};
 
     // ABI version 21
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 21) struct {
+    pub usingnamespace if (options.abi_version >= 21) struct {
         pub fn newBitcast(self: *Context, loc: Location, rvalue: *Rvalue, cast_type: *Type) *Rvalue {
             const c_rvalue = c.gcc_jit_context_new_bitcast(self.toC(), loc.toC(), rvalue.toC(), cast_type.toC());
             return Rvalue.fromC(c_rvalue orelse unreachable);
@@ -363,7 +359,7 @@ pub const Context = opaque {
     } else struct {};
 
     // ABI version 23
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 23) struct {
+    pub usingnamespace if (options.abi_version >= 23) struct {
         pub fn setBoolPrintErrorsToStderr(self: *Context, enabled: bool) void {
             c.gcc_jit_context_set_bool_print_errors_to_stderr(self.toC(), @intFromBool(enabled));
         }
@@ -480,7 +476,7 @@ pub const Type = opaque {
     }
 
     // ABI version 7
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 7) struct {
+    pub usingnamespace if (options.abi_version >= 7) struct {
         pub fn getAligned(self: *Type, alignment_in_bytes: usize) *Type {
             std.debug.assert(std.math.isPowerOfTwo(alignment_in_bytes));
 
@@ -490,7 +486,7 @@ pub const Type = opaque {
     } else struct {};
 
     // ABI version 8
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 8) struct {
+    pub usingnamespace if (options.abi_version >= 8) struct {
         pub fn getVector(self: *Type, num_units: usize) *Type {
             std.debug.assert(std.math.isPowerOfTwo(num_units));
 
@@ -500,7 +496,7 @@ pub const Type = opaque {
     } else struct {};
 
     // ABI version 16
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
+    pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn dyncastArray(self: *Type) error{TypeIsNotArray}!*Type {
             const c_type = c.gcc_jit_type_dyncast_array(self.toC());
             return Type.fromC(c_type orelse return error.TypeIsNotArray);
@@ -537,7 +533,7 @@ pub const Type = opaque {
     } else struct {};
 
     // ABI version 20
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 20) struct {
+    pub usingnamespace if (options.abi_version >= 20) struct {
         pub fn compatibleWith(self: *Type, other_type: *Type) bool {
             const c_bool = c.gcc_jit_compatible_types(self.toC(), other_type.toC());
             return c_bool != 0;
@@ -580,7 +576,7 @@ pub const Struct = opaque {
     }
 
     // ABI version 16
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
+    pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn getField(self: *Struct, index: usize) *Field {
             const c_field = c.gcc_jit_struct_get_field(self.toC(), index);
             return Field.fromC(c_field orelse unreachable);
@@ -652,7 +648,7 @@ pub const Function = opaque {
     }
 
     // ABI version 9
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 9) struct {
+    pub usingnamespace if (options.abi_version >= 9) struct {
         pub fn getVector(self: *Function, loc: Location) error{NullRvalue}!*Rvalue {
             const c_rvalue = c.gcc_jit_function_get_address(self.toC(), loc.toC());
             return Rvalue.fromC(c_rvalue orelse return error.NullRvalue);
@@ -660,7 +656,7 @@ pub const Function = opaque {
     } else struct {};
 
     // ABI version 16
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 16) struct {
+    pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn getReturnType(self: *Function) *Type {
             const c_type = c.gcc_jit_function_get_return_type(self.toC());
             return Type.fromC(c_type orelse unreachable);
@@ -721,7 +717,7 @@ pub const Block = opaque {
     }
 
     // ABI version 3
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 3) struct {
+    pub usingnamespace if (options.abi_version >= 3) struct {
         pub fn endWithSwitch(self: *Block, loc: Location, expr: *Rvalue, default_block: *Block, cases: []*Case) void {
             std.debug.assert(cases.len < std.math.maxInt(c_int));
 
@@ -732,7 +728,7 @@ pub const Block = opaque {
     } else struct {};
 
     // ABI version 15
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 15) struct {
+    pub usingnamespace if (options.abi_version >= 15) struct {
         pub fn addExtendedAsm(self: *Block, loc: Location, asm_template: [:0]const u8) error{NullExtendedAsm}!*ExtendedAsm {
             const c_extended_asm = c.gcc_jit_block_add_extended_asm(self.toC(), loc.toC(), asm_template.ptr);
             return ExtendedAsm.fromC(c_extended_asm orelse return error.NullExtendedAsm);
@@ -788,7 +784,7 @@ pub const Rvalue = opaque {
     }
 
     // ABI version 6
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 6) struct {
+    pub usingnamespace if (options.abi_version >= 6) struct {
         pub fn setBoolRequireTailCall(self: *Rvalue, require_tail_call: bool) void {
             c.gcc_jit_rvalue_set_bool_require_tail_call(self.toC(), @intFromBool(require_tail_call));
         }
@@ -832,14 +828,14 @@ pub const Lvalue = opaque {
     }
 
     // ABI version 22
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 22) struct {
+    pub usingnamespace if (options.abi_version >= 22) struct {
         pub fn setRegisterName(self: *Lvalue, reg_name: [:0]const u8) void {
             c.gcc_jit_lvalue_set_register_name(self.toC(), reg_name.ptr);
         }
     } else struct {};
 
     // ABI version 24
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 24) struct {
+    pub usingnamespace if (options.abi_version >= 24) struct {
         pub fn setAlignment(self: *Lvalue, bytes: c_uint) void {
             std.debug.assert(std.math.isPowerOfTwo(bytes));
             c.gcc_jit_lvalue_set_alignment(self.toC(), bytes);
@@ -872,7 +868,7 @@ pub const GlobalLvalue = opaque {
     // 1
 
     // ABI version 14
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 14) struct {
+    pub usingnamespace if (options.abi_version >= 14) struct {
         pub fn setInitializer(self: *GlobalLvalue, blob: *const anyopaque, num_bytes: usize) *GlobalLvalue {
             const c_global_lvalue = c.gcc_jit_global_set_initializer(self.toC(), blob, num_bytes);
             return GlobalLvalue.fromC(c_global_lvalue orelse unreachable);
@@ -880,21 +876,21 @@ pub const GlobalLvalue = opaque {
     } else struct {};
 
     // ABI version 17
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 17) struct {
+    pub usingnamespace if (options.abi_version >= 17) struct {
         pub fn setThreadLocalStorageModel(self: *GlobalLvalue, model: ThreadLocalStorageModel) void {
             c.gcc_jit_lvalue_set_tls_model(self.toC(), @intFromEnum(model));
         }
     } else struct {};
 
     // ABI version 18
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 18) struct {
+    pub usingnamespace if (options.abi_version >= 18) struct {
         pub fn setLinkSection(self: *GlobalLvalue, section_name: [:0]const u8) void {
             c.gcc_jit_lvalue_set_link_section(self.toC(), section_name.ptr);
         }
     } else struct {};
 
     // ABI version 19
-    pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 19) struct {
+    pub usingnamespace if (options.abi_version >= 19) struct {
         pub fn setInitializerRvalue(self: *GlobalLvalue, init_value: *Rvalue) error{NullGlobalLvalue}!*GlobalLvalue {
             const c_global_lvalue = c.gcc_jit_global_set_initializer_rvalue(self.toC(), init_value.toC());
             return GlobalLvalue.fromC(c_global_lvalue orelse return error.NullGlobalLvalue);
@@ -931,7 +927,7 @@ pub const Param = opaque {
 };
 
 // ABI version 3
-pub const Case = if (LIBGCCJIT_ABI_VERSION >= 3) opaque {
+pub const Case = if (options.abi_version >= 3) opaque {
     // Helpers to translate rfom and to corresponding C struct
     pub const corresponding_c_struct = c.gcc_jit_case;
 
@@ -952,7 +948,7 @@ pub const Case = if (LIBGCCJIT_ABI_VERSION >= 3) opaque {
 } else opaque {};
 
 // ABI version 4
-pub const Timer = if (LIBGCCJIT_ABI_VERSION >= 4) opaque {
+pub const Timer = if (options.abi_version >= 4) opaque {
     // Helpers to translate from and to corresponding C struct
     pub const corresponding_c_struct = c.gcc_jit_timer;
 
@@ -985,7 +981,7 @@ pub const Timer = if (LIBGCCJIT_ABI_VERSION >= 4) opaque {
 } else opaque {};
 
 // ABI version 13
-pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
+pub usingnamespace if (options.abi_version >= 13) struct {
     pub fn getVersion() std.SemanticVersion {
         const major_version: c_uint = @intCast(c.gcc_jit_version_major());
         const minor_version: c_uint = @intCast(c.gcc_jit_version_minor());
@@ -997,7 +993,7 @@ pub usingnamespace if (LIBGCCJIT_ABI_VERSION >= 13) struct {
 } else struct {};
 
 // ABI version 15
-pub const ExtendedAsm = if (LIBGCCJIT_ABI_VERSION >= 15) opaque {
+pub const ExtendedAsm = if (options.abi_version >= 15) opaque {
     // Helpers to translate from and to corresponding C struct
     pub const corresponding_c_struct = c.gcc_jit_extended_asm;
 
@@ -1033,7 +1029,7 @@ pub const ExtendedAsm = if (LIBGCCJIT_ABI_VERSION >= 15) opaque {
 } else opaque {};
 
 // ABI version 16
-pub const FunctionType = if (LIBGCCJIT_ABI_VERSION >= 16) opaque {
+pub const FunctionType = if (options.abi_version >= 16) opaque {
     // Helpers to translate from and to corresponding C struct
     pub const corresponding_c_struct = c.gcc_jit_function_type;
 
@@ -1061,7 +1057,7 @@ pub const FunctionType = if (LIBGCCJIT_ABI_VERSION >= 16) opaque {
 } else opaque {};
 
 // ABI version 16
-pub const VectorType = if (LIBGCCJIT_ABI_VERSION >= 16) opaque {
+pub const VectorType = if (options.abi_version >= 16) opaque {
     // Helpers to translate from and to corresponding C struct
     pub const corresponding_c_struct = c.gcc_jit_vector_type;
 
@@ -1146,7 +1142,7 @@ pub const Types = blk: {
         complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
     };
     // ABI version 20
-    const abi_20_append_enum = if (LIBGCCJIT_ABI_VERSION >= 20) enum(c.enum_gcc_jit_types) {
+    const abi_20_append_enum = if (options.abi_version >= 20) enum(c.enum_gcc_jit_types) {
         uint8_t = c.GCC_JIT_TYPE_UINT8_T,
         uint16_t = c.GCC_JIT_TYPE_UINT16_T,
         uint32_t = c.GCC_JIT_TYPE_UINT32_T,

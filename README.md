@@ -28,20 +28,29 @@ const mod_zig_libgccjit = dep_zig_libgccjit.module("zig-libgccjit");
 exe.root_module.addImport("gccjit", mod_zig_libgccjit);
 ```
 
-Now you can import bindings using this syntax:
+Now you can import wrapper using this syntax:
 ```zig
 const gccjit = @import("gccjit");
+_ = try gccjit.Context.acquire();
+```
+
+To get raw bindings, access nested `c` namespace instead:
+```zig
+_ = gccjit.c.gcc_jit_context_acquire();
 ```
 
 ## Configuring
 
-You can set
+To change ABI version (`LIBGCCJIT_ABI_VERSION` from official docs),
+you can pass `abi_version` parameter to `b.dependency` call:
+(by default it's equal to 0, for maximum compatibility):
 ```zig
-pub const LIBGCCJIT_ABI_VERSION: comptime_int = ?;
-```
-constant in your main file to choose ABI version, else it defaults to 0. For instance, to choose ABI version 20:
-```zig
-pub const LIBGCCJIT_ABI_VERSION: comptime_int = 20;
+const dep_zig_libgccjit = b.dependency("zig-libgccjit", .{
+    .target = target,
+    .optimize = optimize,
+    // Might be a bug in Zig?
+    .abi_version = @as(u32, 24),
+});
 ```
 
 # Examples

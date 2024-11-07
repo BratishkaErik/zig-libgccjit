@@ -5,7 +5,6 @@
 
 const std = @import("std");
 
-pub const LIBGCCJIT_ABI_VERSION = 0;
 const GccJit = @import("zig-libgccjit");
 
 // A compiler for the "bf" language.

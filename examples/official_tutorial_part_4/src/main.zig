@@ -32,7 +32,6 @@
 
 const std = @import("std");
 
-pub const LIBGCCJIT_ABI_VERSION = 0;
 const GccJit = @import("zig-libgccjit");
 
 // Functions are compiled to this function ptr type.

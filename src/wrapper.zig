@@ -896,15 +896,15 @@ pub const Param = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Param) *Object {
-        const c_object = c.gcc_jit_param_as_object(self.toC());
+        const c_object = c.gcc_jit_param.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn asLvalue(self: *Param) *Lvalue {
-        const c_lvalue = c.gcc_jit_param_as_lvalue(self.toC());
+        const c_lvalue = c.gcc_jit_param.as_lvalue(self.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
     pub fn asRvalue(self: *Param) *Rvalue {
-        const c_rvalue = c.gcc_jit_param_as_rvalue(self.toC());
+        const c_rvalue = c.gcc_jit_param.as_rvalue(self.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 };

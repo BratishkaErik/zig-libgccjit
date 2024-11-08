@@ -580,17 +580,20 @@ pub const gcc_jit_lvalue = opaque {
     pub const get_address = gcc_jit_lvalue_get_address;
 };
 
-pub usingnamespace gcc_jit_param;
 /// A gcc_jit_param is a function parameter, used when creating a
 /// gcc_jit_function.  It is also a gcc_jit_lvalue (and thus also an
 /// rvalue); use gcc_jit_param_as_lvalue to convert.
 pub const gcc_jit_param = opaque {
+    extern fn gcc_jit_param_as_object(param: *gcc_jit_param) ?*gcc_jit_object;
+    extern fn gcc_jit_param_as_lvalue(param: *gcc_jit_param) ?*gcc_jit_lvalue;
+    extern fn gcc_jit_param_as_rvalue(param: *gcc_jit_param) ?*gcc_jit_rvalue;
+
     /// Upcasting from param to object.
-    pub extern fn gcc_jit_param_as_object(param: *gcc_jit_param) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_param_as_object;
     /// Upcasting from param to lvalue.
-    pub extern fn gcc_jit_param_as_lvalue(param: *gcc_jit_param) ?*gcc_jit_lvalue;
+    pub const as_lvalue = gcc_jit_param_as_lvalue;
     /// Upcasting from param to rvalue.
-    pub extern fn gcc_jit_param_as_rvalue(param: *gcc_jit_param) ?*gcc_jit_rvalue;
+    pub const as_rvalue = gcc_jit_param_as_rvalue;
 };
 
 /// Options taking string values.

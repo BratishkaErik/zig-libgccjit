@@ -962,18 +962,19 @@ pub usingnamespace if (options.abi_version >= 2) struct {
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 3) struct {
-    pub usingnamespace gcc_jit_case;
     /// A gcc_jit_case is for use when building multiway branches via
     /// gcc_jit_block_end_with_switch and represents a range of integer
     /// values (or an individual integer value) together with an associated
     /// destination block.
     pub const gcc_jit_case = opaque {
+        extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
+
         /// Upcasting from case to object.
         ///
         /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
-        pub extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
+        pub const as_object = gcc_jit_case_as_object;
     };
 
     /// Terminate a block by adding evalation of an rvalue, then performing

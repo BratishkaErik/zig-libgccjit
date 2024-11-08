@@ -925,7 +925,7 @@ pub const Case = if (options.abi_version >= 3) opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Case) *Object {
-        const c_object = c.gcc_jit_case_as_object(self.toC());
+        const c_object = c.gcc_jit_case.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
 } else opaque {};

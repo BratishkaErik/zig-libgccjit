@@ -1155,12 +1155,12 @@ pub const FunctionKind = enum(c.gcc_jit_function_kind.Type) {
     always_inline = c.gcc_jit_function_kind.ALWAYS_INLINE,
 };
 
-pub const ThreadLocalStorageModel = enum(c.enum_gcc_jit_tls_model) {
-    none = c.GCC_JIT_TLS_MODEL_NONE,
-    global_dynamic = c.GCC_JIT_TLS_MODEL_GLOBAL_DYNAMIC,
-    local_dynamic = c.GCC_JIT_TLS_MODEL_LOCAL_DYNAMIC,
-    initial_exec = c.GCC_JIT_TLS_MODEL_INITIAL_EXEC,
-    local_exec = c.GCC_JIT_TLS_MODEL_LOCAL_EXEC,
+pub const ThreadLocalStorageModel = enum(c.gcc_jit_tls_model.Type) {
+    none = c.gcc_jit_tls_model.NONE,
+    global_dynamic = c.gcc_jit_tls_model.GLOBAL_DYNAMIC,
+    local_dynamic = c.gcc_jit_tls_model.LOCAL_DYNAMIC,
+    initial_exec = c.gcc_jit_tls_model.INITIAL_EXEC,
+    local_exec = c.gcc_jit_tls_model.LOCAL_EXEC,
 };
 
 pub const GlobalKind = enum(c.enum_gcc_jit_global_kind) {

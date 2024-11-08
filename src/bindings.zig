@@ -800,17 +800,20 @@ pub const gcc_jit_function_kind = struct {
 };
 
 /// Thread local storage model.
-pub const enum_gcc_jit_tls_model = c_uint;
-/// TODO
-pub const GCC_JIT_TLS_MODEL_NONE: enum_gcc_jit_tls_model = 0;
-/// TODO
-pub const GCC_JIT_TLS_MODEL_GLOBAL_DYNAMIC: enum_gcc_jit_tls_model = 1;
-/// TODO
-pub const GCC_JIT_TLS_MODEL_LOCAL_DYNAMIC: enum_gcc_jit_tls_model = 2;
-/// TODO
-pub const GCC_JIT_TLS_MODEL_INITIAL_EXEC: enum_gcc_jit_tls_model = 3;
-/// TODO
-pub const GCC_JIT_TLS_MODEL_LOCAL_EXEC: enum_gcc_jit_tls_model = 4;
+pub const gcc_jit_tls_model = struct {
+    pub const Type = c_uint;
+
+    /// TODO
+    pub const NONE: Type = 0;
+    /// TODO
+    pub const GLOBAL_DYNAMIC: Type = 1;
+    /// TODO
+    pub const LOCAL_DYNAMIC: Type = 2;
+    /// TODO
+    pub const INITIAL_EXEC: Type = 3;
+    /// TODO
+    pub const LOCAL_EXEC: Type = 4;
+};
 
 /// TODO
 pub const enum_gcc_jit_global_kind = c_uint;
@@ -1280,7 +1283,7 @@ pub usingnamespace if (options.abi_version >= 17) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model
     /// TODO lvalue should be global
-    pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: enum_gcc_jit_tls_model) void;
+    pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: gcc_jit_tls_model.Type) void;
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 18) struct {

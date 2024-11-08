@@ -585,7 +585,7 @@ pub const Field = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Field) *Object {
-        const c_object = c.gcc_jit_field_as_object(self.toC());
+        const c_object = c.gcc_jit_field.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
 };

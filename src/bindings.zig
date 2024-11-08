@@ -386,13 +386,14 @@ pub const gcc_jit_struct = opaque {
     pub const set_fields = gcc_jit_struct_set_fields;
 };
 
-pub usingnamespace gcc_jit_field;
 /// A gcc_jit_field encapsulates a field within a struct; it is used
 /// when creating a struct type (using gcc_jit_context_new_struct_type).
 /// Fields cannot be shared between structs.
 pub const gcc_jit_field = opaque {
+    extern fn gcc_jit_field_as_object(field: *gcc_jit_field) ?*gcc_jit_object;
+
     /// Upcasting from field to object.
-    pub extern fn gcc_jit_field_as_object(field: *gcc_jit_field) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_field_as_object;
 };
 
 pub usingnamespace gcc_jit_function;

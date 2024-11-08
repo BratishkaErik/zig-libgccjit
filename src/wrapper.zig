@@ -481,36 +481,36 @@ pub const Type = opaque {
     // ABI version 16
     pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn dyncastArray(self: *Type) error{TypeIsNotArray}!*Type {
-            const c_type = c.gcc_jit_type_dyncast_array(self.toC());
+            const c_type = c.gcc_jit_type.dyncast_array(self.toC());
             return Type.fromC(c_type orelse return error.TypeIsNotArray);
         }
         pub fn isBool(self: *Type) bool {
-            const c_bool = c.gcc_jit_type_is_bool(self.toC());
+            const c_bool = c.gcc_jit_type.is_bool(self.toC());
             return c_bool != 0;
         }
         pub fn isIntegral(self: *Type) bool {
-            const c_bool = c.gcc_jit_type_is_integral(self.toC());
+            const c_bool = c.gcc_jit_type.is_integral(self.toC());
             return c_bool != 0;
         }
         pub fn isPointer(self: *Type) error{TypeIsNotPointer}!*Type {
-            const c_type = c.gcc_jit_type_is_pointer(self.toC());
+            const c_type = c.gcc_jit_type.is_pointer(self.toC());
             return Type.fromC(c_type orelse return error.TypeIsNotPointer);
         }
         pub fn isStruct(self: *Type) error{TypeIsNotStruct}!*Struct {
-            const c_struct = c.gcc_jit_type_is_struct(self.toC());
+            const c_struct = c.gcc_jit_type.is_struct(self.toC());
             return Struct.fromC(c_struct orelse return error.TypeIsNotStruct);
         }
         pub fn dyncastVector(self: *Type) error{TypeIsNotVector}!*VectorType {
-            const c_vector_type = c.gcc_jit_type_dyncast_vector(self.toC());
+            const c_vector_type = c.gcc_jit_type.dyncast_vector(self.toC());
             return VectorType.fromC(c_vector_type orelse return error.TypeIsNotVector);
         }
         pub fn unqualified(self: *Type) *Type {
-            const c_type = c.gcc_jit_type_unqualified(self.toC());
+            const c_type = c.gcc_jit_type.unqualified(self.toC());
             return Type.fromC(c_type orelse unreachable);
         }
 
         pub fn dyncastFunctionPtrType(self: *Type) error{TypeIsNotFunction}!*FunctionType {
-            const c_function_type = c.gcc_jit_type_dyncast_function_ptr_type(self.toC());
+            const c_function_type = c.gcc_jit_type.dyncast_function_ptr_type(self.toC());
             return FunctionType.fromC(c_function_type orelse return error.TypeIsNotFunction);
         }
     } else struct {};
@@ -561,11 +561,11 @@ pub const Struct = opaque {
     // ABI version 16
     pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn getField(self: *Struct, index: usize) *Field {
-            const c_field = c.gcc_jit_struct_get_field(self.toC(), index);
+            const c_field = c.gcc_jit_struct.get_field(self.toC(), index);
             return Field.fromC(c_field orelse unreachable);
         }
         pub fn getFieldCount(self: *Struct) usize {
-            return c.gcc_jit_struct_get_field_count(self.toC());
+            return c.gcc_jit_struct.get_field_count(self.toC());
         }
     } else struct {};
 };
@@ -641,11 +641,11 @@ pub const Function = opaque {
     // ABI version 16
     pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn getReturnType(self: *Function) *Type {
-            const c_type = c.gcc_jit_function_get_return_type(self.toC());
+            const c_type = c.gcc_jit_function.get_return_type(self.toC());
             return Type.fromC(c_type orelse unreachable);
         }
         pub fn getParamCount(self: *Function) usize {
-            return c.gcc_jit_function_get_param_count(self.toC());
+            return c.gcc_jit_function.get_param_count(self.toC());
         }
     } else struct {};
 };

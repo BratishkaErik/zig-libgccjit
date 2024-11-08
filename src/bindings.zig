@@ -533,6 +533,38 @@ pub const gcc_jit_type = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
         pub const get_vector = gcc_jit_type_get_vector;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 16) struct {
+        extern fn gcc_jit_type_dyncast_array(@"type": *gcc_jit_type) ?*gcc_jit_type;
+        extern fn gcc_jit_type_is_bool(@"type": *gcc_jit_type) c_int;
+        extern fn gcc_jit_type_is_integral(@"type": *gcc_jit_type) c_int;
+        extern fn gcc_jit_type_is_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
+        extern fn gcc_jit_type_is_struct(@"type": *gcc_jit_type) ?*gcc_jit_struct;
+        extern fn gcc_jit_type_dyncast_vector(@"type": *gcc_jit_type) ?*gcc_jit_vector_type;
+        extern fn gcc_jit_type_unqualified(@"type": *gcc_jit_type) ?*gcc_jit_type;
+
+        extern fn gcc_jit_type_dyncast_function_ptr_type(@"type": *gcc_jit_type) ?*gcc_jit_function_type;
+
+        /// Get the element type of an array type or NULL if it's not an array.
+        pub const dyncast_array = gcc_jit_type_dyncast_array;
+        /// Return non-zero if the type is a bool.
+        pub const is_bool = gcc_jit_type_is_bool;
+        /// Return non-zero if the type is an integral.
+        pub const is_integral = gcc_jit_type_is_integral;
+        /// Return the type pointed by the pointer type or NULL if it's not a
+        /// pointer.
+        pub const is_pointer = gcc_jit_type_is_pointer;
+        /// Given a type, return a dynamic cast to a struct type or NULL.
+        pub const is_struct = gcc_jit_type_is_struct;
+        /// Given a type, return a dynamic cast to a vector type or NULL.
+        pub const dyncast_vector = gcc_jit_type_dyncast_vector;
+        /// Given a type, return the unqualified type, removing "const", "volatile"
+        /// and alignment qualifiers.
+        pub const unqualified = gcc_jit_type_unqualified;
+
+        /// Return the function type if it is one or NULL.
+        pub const dyncast_function_ptr_type = gcc_jit_type_dyncast_function_ptr_type;
+    } else struct {};
 };
 
 /// A gcc_jit_struct encapsulates a struct type, either one that we have
@@ -546,6 +578,16 @@ pub const gcc_jit_struct = opaque {
     /// Populating the fields of a formerly-opaque struct type.
     /// This can only be called once on a given struct type.
     pub const set_fields = gcc_jit_struct_set_fields;
+
+    pub usingnamespace if (options.abi_version >= 16) struct {
+        extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field;
+        extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
+
+        /// Get a field by index. TODO struct fiels not null
+        pub const get_field = gcc_jit_struct_get_field;
+        /// Get the number of fields.
+        pub const get_field_count = gcc_jit_struct_get_field_count;
+    } else struct {};
 };
 
 /// A gcc_jit_field encapsulates a field within a struct; it is used
@@ -596,6 +638,16 @@ pub const gcc_jit_function = opaque {
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_function_get_address
         pub const get_address = gcc_jit_function_get_address;
+    } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 16) struct {
+        extern fn gcc_jit_function_get_return_type(func: *gcc_jit_function) ?*gcc_jit_type;
+        extern fn gcc_jit_function_get_param_count(func: *gcc_jit_function) usize;
+
+        /// Get the return type of a function.
+        pub const get_return_type = gcc_jit_function_get_return_type;
+        /// Get the number of params of a function.
+        pub const get_param_count = gcc_jit_function_get_param_count;
     } else struct {};
 };
 
@@ -1284,62 +1336,30 @@ pub const gcc_jit_extended_asm = if (options.abi_version >= 15) opaque {
     pub const add_clobber = gcc_jit_extended_asm_add_clobber;
 } else opaque {};
 
-pub usingnamespace if (options.abi_version >= 16) struct {
-    /// A gcc_jit_function_type encapsulates a function type.
-    pub const gcc_jit_function_type = opaque {
-        extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
-        extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
-        extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
+/// A gcc_jit_function_type encapsulates a function type.
+pub const gcc_jit_function_type = if (options.abi_version >= 16) opaque {
+    extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
+    extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
+    extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
 
-        /// Given a function type, return its return type.
-        pub const get_return_type = gcc_jit_function_type_get_return_type;
-        /// Given a function type, return its number of parameters.
-        pub const get_param_count = gcc_jit_function_type_get_param_count;
-        /// Given a function type, return the type of the specified parameter.
-        pub const get_param_type = gcc_jit_function_type_get_param_type;
-    };
+    /// Given a function type, return its return type.
+    pub const get_return_type = gcc_jit_function_type_get_return_type;
+    /// Given a function type, return its number of parameters.
+    pub const get_param_count = gcc_jit_function_type_get_param_count;
+    /// Given a function type, return the type of the specified parameter.
+    pub const get_param_type = gcc_jit_function_type_get_param_type;
+} else opaque {};
 
-    /// A gcc_jit_vector_type encapsulates a vector type.
-    pub const gcc_jit_vector_type = opaque {
-        extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
-        extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
+/// A gcc_jit_vector_type encapsulates a vector type.
+pub const gcc_jit_vector_type = if (options.abi_version >= 16) opaque {
+    extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
+    extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
 
-        /// Given a vector type, return the number of units it contains.
-        pub const get_num_units = gcc_jit_vector_type_get_num_units;
-        /// Given a vector type, return the type of its elements.
-        pub const get_element_type = gcc_jit_vector_type_get_element_type;
-    };
-
-    /// Get the return type of a function.
-    pub extern fn gcc_jit_function_get_return_type(func: *gcc_jit_function) ?*gcc_jit_type;
-    /// Get the number of params of a function.
-    pub extern fn gcc_jit_function_get_param_count(func: *gcc_jit_function) usize;
-
-    /// Get the element type of an array type or NULL if it's not an array.
-    pub extern fn gcc_jit_type_dyncast_array(@"type": *gcc_jit_type) ?*gcc_jit_type;
-    /// Return non-zero if the type is a bool.
-    pub extern fn gcc_jit_type_is_bool(@"type": *gcc_jit_type) c_int;
-    /// Return non-zero if the type is an integral.
-    pub extern fn gcc_jit_type_is_integral(@"type": *gcc_jit_type) c_int;
-    /// Return the type pointed by the pointer type or NULL if it's not a
-    /// pointer.
-    pub extern fn gcc_jit_type_is_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
-    /// Given a type, return a dynamic cast to a struct type or NULL.
-    pub extern fn gcc_jit_type_is_struct(@"type": *gcc_jit_type) ?*gcc_jit_struct;
-    /// Given a type, return a dynamic cast to a vector type or NULL.
-    pub extern fn gcc_jit_type_dyncast_vector(@"type": *gcc_jit_type) ?*gcc_jit_vector_type;
-    /// Given a type, return the unqualified type, removing "const", "volatile"
-    /// and alignment qualifiers.
-    pub extern fn gcc_jit_type_unqualified(@"type": *gcc_jit_type) ?*gcc_jit_type;
-
-    /// Return the function type if it is one or NULL.
-    pub extern fn gcc_jit_type_dyncast_function_ptr_type(@"type": *gcc_jit_type) ?*gcc_jit_function_type;
-
-    /// Get a field by index. TODO struct fiels not null
-    pub extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field;
-    /// Get the number of fields.
-    pub extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
-} else struct {};
+    /// Given a vector type, return the number of units it contains.
+    pub const get_num_units = gcc_jit_vector_type_get_num_units;
+    /// Given a vector type, return the type of its elements.
+    pub const get_element_type = gcc_jit_vector_type_get_element_type;
+} else opaque {};
 
 pub usingnamespace if (options.abi_version >= 17) struct {
     /// Set the thread-local storage model of a global variable

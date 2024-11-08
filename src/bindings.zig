@@ -31,7 +31,7 @@ pub const gcc_jit_context = opaque {
 
     extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: gcc_jit_str_option.Type, value: ?[*:0]const u8) void;
     extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: gcc_jit_int_option.Type, value: c_int) void;
-    extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
+    extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: gcc_jit_bool_option.Type, value: c_int) void;
 
     extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
 
@@ -625,48 +625,52 @@ pub const gcc_jit_int_option = struct {
 
 /// Options taking boolean values.
 /// These all default to "false".
-pub const enum_gcc_jit_bool_option = c_uint;
-/// If true, gcc_jit_context_compile will attempt to do the right
-/// thing so that if you attach a debugger to the process, it will
-/// be able to inspect variables and step through your code.
-///
-/// Note that you can't step through code unless you set up source
-/// location information for the code (by creating and passing in
-/// gcc_jit_location instances).
-pub const GCC_JIT_BOOL_OPTION_DEBUGINFO: enum_gcc_jit_bool_option = 0;
-/// If true, gcc_jit_context_compile will dump its initial "tree"
-/// representation of your code to stderr (before any
-/// optimizations).
-pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE: enum_gcc_jit_bool_option = 1;
-/// If true, gcc_jit_context_compile will dump the "gimple"
-/// representation of your code to stderr, before any optimizations
-/// are performed.  The dump resembles C code.
-pub const GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE: enum_gcc_jit_bool_option = 2;
-/// If true, gcc_jit_context_compile will dump the final
-/// generated code to stderr, in the form of assembly language.
-pub const GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE: enum_gcc_jit_bool_option = 3;
-/// If true, gcc_jit_context_compile will print information to stderr
-/// on the actions it is performing, followed by a profile showing
-/// the time taken and memory usage of each phase.
-pub const GCC_JIT_BOOL_OPTION_DUMP_SUMMARY: enum_gcc_jit_bool_option = 4;
-/// If true, gcc_jit_context_compile will dump copious
-/// amount of information on what it's doing to various
-/// files within a temporary directory.  Use
-/// GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES (see below) to
-/// see the results.  The files are intended to be human-readable,
-/// but the exact files and their formats are subject to change.
-pub const GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING: enum_gcc_jit_bool_option = 5;
-/// If true, libgccjit will aggressively run its garbage collector, to
-/// shake out bugs (greatly slowing down the compile).  This is likely
-/// to only be of interest to developers *of* the library.  It is
-/// used when running the selftest suite.
-pub const GCC_JIT_BOOL_OPTION_SELFCHECK_GC: enum_gcc_jit_bool_option = 6;
-/// If true, gcc_jit_context_release will not clean up
-/// intermediate files written to the filesystem, and will display
-/// their location on stderr.
-pub const GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES: enum_gcc_jit_bool_option = 7;
-/// TODO
-pub const GCC_JIT_NUM_BOOL_OPTIONS: enum_gcc_jit_bool_option = 8;
+pub const gcc_jit_bool_option = struct {
+    pub const Type = c_uint;
+
+    /// If true, gcc_jit_context_compile will attempt to do the right
+    /// thing so that if you attach a debugger to the process, it will
+    /// be able to inspect variables and step through your code.
+    ///
+    /// Note that you can't step through code unless you set up source
+    /// location information for the code (by creating and passing in
+    /// gcc_jit_location instances).
+    pub const DEBUGINFO: Type = 0;
+    /// If true, gcc_jit_context_compile will dump its initial "tree"
+    /// representation of your code to stderr (before any
+    /// optimizations).
+    pub const DUMP_INITIAL_TREE: Type = 1;
+    /// If true, gcc_jit_context_compile will dump the "gimple"
+    /// representation of your code to stderr, before any optimizations
+    /// are performed.  The dump resembles C code.
+    pub const DUMP_INITIAL_GIMPLE: Type = 2;
+    /// If true, gcc_jit_context_compile will dump the final
+    /// generated code to stderr, in the form of assembly language.
+    pub const DUMP_GENERATED_CODE: Type = 3;
+    /// If true, gcc_jit_context_compile will print information to stderr
+    /// on the actions it is performing, followed by a profile showing
+    /// the time taken and memory usage of each phase.
+    pub const DUMP_SUMMARY: Type = 4;
+    /// If true, gcc_jit_context_compile will dump copious
+    /// amount of information on what it's doing to various
+    /// files within a temporary directory.  Use
+    /// GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES (see below) to
+    /// see the results.  The files are intended to be human-readable,
+    /// but the exact files and their formats are subject to change.
+    pub const DUMP_EVERYTHING: Type = 5;
+    /// If true, libgccjit will aggressively run its garbage collector, to
+    /// shake out bugs (greatly slowing down the compile).  This is likely
+    /// to only be of interest to developers *of* the library.  It is
+    /// used when running the selftest suite.
+    pub const SELFCHECK_GC: Type = 6;
+    /// If true, gcc_jit_context_release will not clean up
+    /// intermediate files written to the filesystem, and will display
+    /// their location on stderr.
+    pub const KEEP_INTERMEDIATES: Type = 7;
+
+    /// TODO
+    pub const NUM_OPTIONS: Type = 8;
+};
 
 /// Kinds of ahead-of-time compilation, for use with
 /// gcc_jit_context_compile_to_file.

@@ -1070,15 +1070,15 @@ pub const StringOption = enum(c.gcc_jit_str_option.Type) {
 pub const IntOption = enum(c.gcc_jit_int_option.Type) {
     optimization_level = c.gcc_jit_int_option.OPTIMIZATION_LEVEL,
 };
-pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
-    debuginfo = c.GCC_JIT_BOOL_OPTION_DEBUGINFO,
-    dump_initial_tree = c.GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE,
-    dump_initial_gimple = c.GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE,
-    dump_generated_code = c.GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE,
-    dump_summary = c.GCC_JIT_BOOL_OPTION_DUMP_SUMMARY,
-    dump_everything = c.GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING,
-    selfcheck_gc = c.GCC_JIT_BOOL_OPTION_SELFCHECK_GC,
-    keep_intermediates = c.GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES,
+pub const BoolOption = enum(c.gcc_jit_bool_option.Type) {
+    debuginfo = c.gcc_jit_bool_option.DEBUGINFO,
+    dump_initial_tree = c.gcc_jit_bool_option.DUMP_INITIAL_TREE,
+    dump_initial_gimple = c.gcc_jit_bool_option.DUMP_INITIAL_GIMPLE,
+    dump_generated_code = c.gcc_jit_bool_option.DUMP_GENERATED_CODE,
+    dump_summary = c.gcc_jit_bool_option.DUMP_SUMMARY,
+    dump_everything = c.gcc_jit_bool_option.DUMP_EVERYTHING,
+    selfcheck_gc = c.gcc_jit_bool_option.SELFCHECK_GC,
+    keep_intermediates = c.gcc_jit_bool_option.KEEP_INTERMEDIATES,
 };
 
 pub const OutputKind = enum(c.enum_gcc_jit_output_kind) {

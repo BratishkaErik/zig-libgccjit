@@ -673,6 +673,17 @@ pub const gcc_jit_rvalue = opaque {
     /// Dereferencing a pointer; analogous to:
     ///   *(EXPR)
     pub const dereference = gcc_jit_rvalue_dereference;
+
+    pub usingnamespace if (options.abi_version >= 6) struct {
+        extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: *gcc_jit_rvalue, require_tail_call: c_int) void;
+
+        /// Mark/clear a call as needing tail-call optimization.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_6; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_rvalue_set_bool_require_tail_call
+        pub const set_bool_require_tail_call = gcc_jit_rvalue_set_bool_require_tail_call;
+    } else struct {};
 };
 
 /// A gcc_jit_lvalue is a storage location within your code (e.g. a
@@ -1109,15 +1120,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 6) struct {
-    /// Mark/clear a call as needing tail-call optimization.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_6; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_rvalue_set_bool_require_tail_call
-    pub extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: *gcc_jit_rvalue, require_tail_call: c_int) void;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 7) struct {
     /// Given type "T", get type:

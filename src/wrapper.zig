@@ -769,7 +769,7 @@ pub const Rvalue = opaque {
     // ABI version 6
     pub usingnamespace if (options.abi_version >= 6) struct {
         pub fn setBoolRequireTailCall(self: *Rvalue, require_tail_call: bool) void {
-            c.gcc_jit_rvalue_set_bool_require_tail_call(self.toC(), @intFromBool(require_tail_call));
+            c.gcc_jit_rvalue.set_bool_require_tail_call(self.toC(), @intFromBool(require_tail_call));
         }
     } else struct {};
 };

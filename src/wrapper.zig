@@ -285,7 +285,7 @@ pub const Context = opaque {
     pub usingnamespace if (options.abi_version >= 10) struct {
         pub fn newRvalueFromVector(self: *Context, loc: Location, vec_type: *Type, elements: []*Rvalue) *Rvalue {
             const c_elements_slice: []*Rvalue.corresponding_c_struct = @ptrCast(elements);
-            const c_rvalue = c.gcc_jit_context_new_rvalue_from_vector(self.toC(), loc.toC(), vec_type.toC(), c_elements_slice.len, c_elements_slice.ptr);
+            const c_rvalue = c.gcc_jit_context.new_rvalue_from_vector(self.toC(), loc.toC(), vec_type.toC(), c_elements_slice.len, c_elements_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};

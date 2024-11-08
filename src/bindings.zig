@@ -373,6 +373,19 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
         pub const set_bool_use_external_driver = gcc_jit_context_set_bool_use_external_driver;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 10) struct {
+        extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+
+        /// Build a vector rvalue from an array of elements.
+        ///
+        /// "vec_type" should be a vector type, created using gcc_jit_type_get_vector.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_10; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector
+        pub const new_rvalue_from_vector = gcc_jit_context_new_rvalue_from_vector;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -1162,17 +1175,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 10) struct {
-    /// Build a vector rvalue from an array of elements.
-    ///
-    /// "vec_type" should be a vector type, created using gcc_jit_type_get_vector.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_10; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector
-    pub extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 11) struct {
     /// Add an arbitrary gcc driver option to the context.

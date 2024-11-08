@@ -294,21 +294,24 @@ pub const gcc_jit_context = opaque {
     pub const enable_dump = gcc_jit_context_enable_dump;
 };
 
-pub usingnamespace gcc_jit_result;
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
 pub const gcc_jit_result = opaque {
+    extern fn gcc_jit_result_get_code(result: *gcc_jit_result, funcname: [*:0]const u8) ?*anyopaque;
+    extern fn gcc_jit_result_get_global(result: *gcc_jit_result, name: [*:0]const u8) ?*anyopaque;
+    extern fn gcc_jit_result_release(result: *gcc_jit_result) void;
+
     /// Locate a given function within the built machine code.
     /// This will need to be cast to a function pointer of the
     /// correct type before it can be called.
-    pub extern fn gcc_jit_result_get_code(result: *gcc_jit_result, funcname: [*:0]const u8) ?*anyopaque;
+    pub const get_code = gcc_jit_result_get_code;
     /// Locate a given global within the built machine code.
     /// It must have been created using GCC_JIT_GLOBAL_EXPORTED.
     /// This is a ptr to the global, so e.g. for an int this is an int *.
-    pub extern fn gcc_jit_result_get_global(result: *gcc_jit_result, name: [*:0]const u8) ?*anyopaque;
+    pub const get_global = gcc_jit_result_get_global;
     /// Once we're done with the code, this unloads the built .so file.
     /// This cleans up the result; after calling this, it's no longer
     /// valid to use the result.
-    pub extern fn gcc_jit_result_release(result: *gcc_jit_result) void;
+    pub const release = gcc_jit_result_release;
 };
 
 pub usingnamespace gcc_jit_object;

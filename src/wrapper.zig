@@ -364,15 +364,15 @@ pub const Result = opaque {
     // Functions itself
     // 1
     pub fn getCode(self: *Result, funcname: [:0]const u8) error{NullFunction}!*anyopaque {
-        const c_code = c.gcc_jit_result_get_code(self.toC(), funcname.ptr);
+        const c_code = c.gcc_jit_result.get_code(self.toC(), funcname.ptr);
         return c_code orelse return error.NullFunction;
     }
     pub fn getGlobal(self: *Result, name: [:0]const u8) error{NullGlobal}!*anyopaque {
-        const c_global = c.gcc_jit_result_get_global(self.toC(), name.ptr);
+        const c_global = c.gcc_jit_result.get_global(self.toC(), name.ptr);
         return c_global orelse return error.NullGlobal;
     }
     pub fn release(self: *Result) void {
-        c.gcc_jit_result_release(self.toC());
+        c.gcc_jit_result.release(self.toC());
     }
 };
 

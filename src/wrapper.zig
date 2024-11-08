@@ -244,7 +244,7 @@ pub const Context = opaque {
     // ABI version 1
     pub usingnamespace if (options.abi_version >= 1) struct {
         pub fn addCommandLineOption(self: *Context, optname: [:0]const u8) void {
-            c.gcc_jit_context_add_command_line_option(self.toC(), optname.ptr);
+            c.gcc_jit_context.add_command_line_option(self.toC(), optname.ptr);
         }
     } else struct {};
 

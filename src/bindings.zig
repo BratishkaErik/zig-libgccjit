@@ -345,12 +345,13 @@ pub const gcc_jit_object = opaque {
     pub const get_debug_string = gcc_jit_object_get_debug_string;
 };
 
-pub usingnamespace gcc_jit_location;
 /// Creating source code locations for use by the debugger.
 /// Line and column numbers are 1-based.
 pub const gcc_jit_location = opaque {
+    extern fn gcc_jit_location_as_object(loc: *gcc_jit_location) ?*gcc_jit_object;
+
     /// Upcasting from location to object.
-    pub extern fn gcc_jit_location_as_object(loc: *gcc_jit_location) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_location_as_object;
 };
 
 pub usingnamespace gcc_jit_type;

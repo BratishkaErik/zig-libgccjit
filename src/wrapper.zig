@@ -419,7 +419,7 @@ pub const Location = union(enum) {
     pub fn asObject(self: Location) *Object {
         std.debug.assert(self == .location);
 
-        const c_object = c.gcc_jit_location_as_object(self.toC() orelse unreachable);
+        const c_object = c.gcc_jit_location.as_object(self.toC() orelse unreachable);
 
         return Object.fromC(c_object orelse unreachable);
     }

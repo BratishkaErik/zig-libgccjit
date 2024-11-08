@@ -547,6 +547,19 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast
         pub const new_bitcast = gcc_jit_context_new_bitcast;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 23) struct {
+        extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
+
+        /// By default, libgccjit will print errors to stderr.
+        ///
+        /// This option can be used to disable the printing.
+        ///
+        /// This entrypoint was added in LIBGCCJIT_ABI_23; you can test for
+        /// its presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
+        pub const set_bool_print_errors_to_stderr = gcc_jit_context_set_bool_print_errors_to_stderr;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -1558,17 +1571,6 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-} else struct {};
-
-pub usingnamespace if (options.abi_version >= 23) struct {
-    /// By default, libgccjit will print errors to stderr.
-    ///
-    /// This option can be used to disable the printing.
-    ///
-    /// This entrypoint was added in LIBGCCJIT_ABI_23; you can test for
-    /// its presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
-    pub extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 24) struct {

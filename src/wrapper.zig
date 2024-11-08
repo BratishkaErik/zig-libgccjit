@@ -344,7 +344,7 @@ pub const Context = opaque {
     // ABI version 23
     pub usingnamespace if (options.abi_version >= 23) struct {
         pub fn setBoolPrintErrorsToStderr(self: *Context, enabled: bool) void {
-            c.gcc_jit_context_set_bool_print_errors_to_stderr(self.toC(), @intFromBool(enabled));
+            c.gcc_jit_context.set_bool_print_errors_to_stderr(self.toC(), @intFromBool(enabled));
         }
     } else struct {};
 };

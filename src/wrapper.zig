@@ -347,6 +347,13 @@ pub const Context = opaque {
             c.gcc_jit_context.set_bool_print_errors_to_stderr(self.toC(), @intFromBool(enabled));
         }
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 27) struct {
+        pub fn newSizeOf(self: *Context, @"type": *Type) *Rvalue {
+            const c_rvalue = c.gcc_jit_context.new_sizeof(self.toC(), @"type".toC());
+            return Rvalue.fromC(c_rvalue.?);
+        }
+    } else struct {};
 };
 
 pub const Result = opaque {

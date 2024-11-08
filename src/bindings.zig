@@ -560,6 +560,23 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
         pub const set_bool_print_errors_to_stderr = gcc_jit_context_set_bool_print_errors_to_stderr;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 27) struct {
+        extern fn gcc_jit_context_new_sizeof(ctxt: *gcc_jit_context, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
+
+        /// Generate an rvalue that is equal to the size of `type`.
+        /// The parameter `type` must be non-NULL.
+        ///
+        /// This is equivalent to this C code:
+        /// ```c
+        /// sizeof (type)
+        /// ```
+        ///
+        /// This entrypoint was added in LIBGCCJIT_ABI_27; you can test for
+        /// its presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_sizeof
+        pub const new_sizeof = gcc_jit_context_new_sizeof;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.

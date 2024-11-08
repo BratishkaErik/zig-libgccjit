@@ -868,7 +868,7 @@ pub const GlobalLvalue = opaque {
     // ABI version 18
     pub usingnamespace if (options.abi_version >= 18) struct {
         pub fn setLinkSection(self: *GlobalLvalue, section_name: [:0]const u8) void {
-            c.gcc_jit_lvalue_set_link_section(self.toC(), section_name.ptr);
+            c.gcc_jit_lvalue.set_link_section(self.toC(), section_name.ptr);
         }
     } else struct {};
 

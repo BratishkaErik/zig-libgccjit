@@ -886,6 +886,20 @@ pub const gcc_jit_lvalue = opaque {
         /// TODO lvalue should be global
         pub const set_tls_model = gcc_jit_lvalue_set_tls_model;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 18) struct {
+        extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
+
+        /// Set the link section of a global variable; analogous to:
+        ///   __attribute__((section(".section_name")))
+        /// in C.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_18; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section
+        /// TODO lvalue should be global? no checks in libgccjit.cc
+        pub const set_link_section = gcc_jit_lvalue_set_link_section;
+    } else struct {};
 };
 
 /// A gcc_jit_param is a function parameter, used when creating a
@@ -1372,18 +1386,6 @@ pub const gcc_jit_vector_type = if (options.abi_version >= 16) opaque {
     /// Given a vector type, return the type of its elements.
     pub const get_element_type = gcc_jit_vector_type_get_element_type;
 } else opaque {};
-
-pub usingnamespace if (options.abi_version >= 18) struct {
-    /// Set the link section of a global variable; analogous to:
-    ///   __attribute__((section(".section_name")))
-    /// in C.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_18; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section
-    /// TODO lvalue should be global? no checks in libgccjit.cc
-    pub extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 19) struct {
     /// Create a constructor for an array as an rvalue.

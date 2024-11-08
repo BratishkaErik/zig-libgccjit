@@ -1148,11 +1148,11 @@ pub const Types = blk: {
     break :blk @Type(Types_typeInfo);
 };
 
-pub const FunctionKind = enum(c.enum_gcc_jit_function_kind) {
-    exported = c.GCC_JIT_FUNCTION_EXPORTED,
-    internal = c.GCC_JIT_FUNCTION_INTERNAL,
-    imported = c.GCC_JIT_FUNCTION_IMPORTED,
-    always_inline = c.GCC_JIT_FUNCTION_ALWAYS_INLINE,
+pub const FunctionKind = enum(c.gcc_jit_function_kind.Type) {
+    exported = c.gcc_jit_function_kind.EXPORTED,
+    internal = c.gcc_jit_function_kind.INTERNAL,
+    imported = c.gcc_jit_function_kind.IMPORTED,
+    always_inline = c.gcc_jit_function_kind.ALWAYS_INLINE,
 };
 
 pub const ThreadLocalStorageModel = enum(c.enum_gcc_jit_tls_model) {

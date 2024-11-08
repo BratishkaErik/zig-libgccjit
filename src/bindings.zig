@@ -57,7 +57,7 @@ pub const gcc_jit_context = opaque {
     extern fn gcc_jit_context_new_function_ptr_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, return_type: *gcc_jit_type, num_params: c_int, param_types: [*]*gcc_jit_type, is_variadic: c_int) ?*gcc_jit_type;
     extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_param;
 
-    extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_function_kind, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
+    extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: gcc_jit_function_kind.Type, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
     extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;
 
     extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
@@ -774,27 +774,30 @@ pub const gcc_jit_types = struct {
 };
 
 /// Kinds of function.
-pub const enum_gcc_jit_function_kind = c_uint;
-/// Function is defined by the client code and visible
-/// by name outside of the JIT.
-pub const GCC_JIT_FUNCTION_EXPORTED: enum_gcc_jit_function_kind = 0;
-/// Function is defined by the client code, but is invisible
-/// outside of the JIT.  Analogous to a "static" function.
-pub const GCC_JIT_FUNCTION_INTERNAL: enum_gcc_jit_function_kind = 1;
-/// Function is not defined by the client code; we're merely
-/// referring to it.  Analogous to using an "extern" function from a
-/// header file.
-pub const GCC_JIT_FUNCTION_IMPORTED: enum_gcc_jit_function_kind = 2;
-/// Function is only ever inlined into other functions, and is
-/// invisible outside of the JIT.
-///
-/// Analogous to prefixing with "inline" and adding
-/// __attribute__((always_inline)).
-///
-/// Inlining will only occur when the optimization level is
-/// above 0; when optimization is off, this is essentially the
-/// same as GCC_JIT_FUNCTION_INTERNAL.
-pub const GCC_JIT_FUNCTION_ALWAYS_INLINE: enum_gcc_jit_function_kind = 3;
+pub const gcc_jit_function_kind = struct {
+    pub const Type = c_uint;
+
+    /// Function is defined by the client code and visible
+    /// by name outside of the JIT.
+    pub const EXPORTED: Type = 0;
+    /// Function is defined by the client code, but is invisible
+    /// outside of the JIT.  Analogous to a "static" function.
+    pub const INTERNAL: Type = 1;
+    /// Function is not defined by the client code; we're merely
+    /// referring to it.  Analogous to using an "extern" function from a
+    /// header file.
+    pub const IMPORTED: Type = 2;
+    /// Function is only ever inlined into other functions, and is
+    /// invisible outside of the JIT.
+    ///
+    /// Analogous to prefixing with "inline" and adding
+    /// __attribute__((always_inline)).
+    ///
+    /// Inlining will only occur when the optimization level is
+    /// above 0; when optimization is off, this is essentially the
+    /// same as GCC_JIT_FUNCTION_INTERNAL.
+    pub const ALWAYS_INLINE: Type = 3;
+};
 
 /// Thread local storage model.
 pub const enum_gcc_jit_tls_model = c_uint;

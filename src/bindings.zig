@@ -71,7 +71,7 @@ pub const gcc_jit_context = opaque {
     extern fn gcc_jit_context_null(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type) ?*gcc_jit_rvalue;
     extern fn gcc_jit_context_new_string_literal(ctxt: *gcc_jit_context, value: [*:0]const u8) ?*gcc_jit_rvalue;
 
-    extern fn gcc_jit_context_new_unary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_unary_op, result_type: *gcc_jit_type, rvalue: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_unary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: gcc_jit_unary_op.Type, result_type: *gcc_jit_type, rvalue: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
     extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_binary_op, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
@@ -832,24 +832,27 @@ pub const gcc_jit_global_kind = struct {
 };
 
 /// TODO
-pub const enum_gcc_jit_unary_op = c_uint;
-/// Negate an arithmetic value; analogous to:
-///   -(EXPR)
-/// in C.
-pub const GCC_JIT_UNARY_OP_MINUS: enum_gcc_jit_unary_op = 0;
-/// Bitwise negation of an integer value (one's complement); analogous
-/// to:
-///   ~(EXPR)
-/// in C.
-pub const GCC_JIT_UNARY_OP_BITWISE_NEGATE: enum_gcc_jit_unary_op = 1;
-/// Logical negation of an arithmetic or pointer value; analogous to:
-///   !(EXPR)
-/// in C.
-pub const GCC_JIT_UNARY_OP_LOGICAL_NEGATE: enum_gcc_jit_unary_op = 2;
-/// Absolute value of an arithmetic expression; analogous to:
-///   abs (EXPR)
-/// in C.
-pub const GCC_JIT_UNARY_OP_ABS: enum_gcc_jit_unary_op = 3;
+pub const gcc_jit_unary_op = struct {
+    pub const Type = c_uint;
+
+    /// Negate an arithmetic value; analogous to:
+    ///   -(EXPR)
+    /// in C.
+    pub const MINUS: Type = 0;
+    /// Bitwise negation of an integer value (one's complement); analogous
+    /// to:
+    ///   ~(EXPR)
+    /// in C.
+    pub const BITWISE_NEGATE: Type = 1;
+    /// Logical negation of an arithmetic or pointer value; analogous to:
+    ///   !(EXPR)
+    /// in C.
+    pub const LOGICAL_NEGATE: Type = 2;
+    /// Absolute value of an arithmetic expression; analogous to:
+    ///   abs (EXPR)
+    /// in C.
+    pub const ABS: Type = 3;
+};
 
 /// TODO
 pub const enum_gcc_jit_binary_op = c_uint;

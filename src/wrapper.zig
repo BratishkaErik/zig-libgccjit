@@ -1169,11 +1169,11 @@ pub const GlobalKind = enum(c.gcc_jit_global_kind.Type) {
     imported = c.gcc_jit_global_kind.IMPORTED,
 };
 
-pub const UnaryUp = enum(c.enum_gcc_jit_unary_op) {
-    minus = c.GCC_JIT_UNARY_OP_MINUS,
-    bitwise_negate = c.GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-    logical_negate = c.GCC_JIT_UNARY_OP_LOGICAL_NEGATE,
-    abs = c.GCC_JIT_UNARY_OP_ABS,
+pub const UnaryUp = enum(c.gcc_jit_unary_op.Type) {
+    minus = c.gcc_jit_unary_op.MINUS,
+    bitwise_negate = c.gcc_jit_unary_op.BITWISE_NEGATE,
+    logical_negate = c.gcc_jit_unary_op.LOGICAL_NEGATE,
+    abs = c.gcc_jit_unary_op.ABS,
 };
 
 pub const BinaryOp = enum(c.enum_gcc_jit_binary_op) {

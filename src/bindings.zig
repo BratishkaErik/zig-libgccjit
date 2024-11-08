@@ -29,7 +29,7 @@ pub const gcc_jit_context = opaque {
     extern fn gcc_jit_context_acquire() ?*gcc_jit_context;
     extern fn gcc_jit_context_release(ctxt: *gcc_jit_context) void;
 
-    extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_str_option, value: ?[*:0]const u8) void;
+    extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: gcc_jit_str_option.Type, value: ?[*:0]const u8) void;
     extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_int_option, value: c_int) void;
     extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
 
@@ -597,12 +597,16 @@ pub const gcc_jit_param = opaque {
 };
 
 /// Options taking string values.
-pub const enum_gcc_jit_str_option = c_uint;
-/// The name of the program, for use as a prefix when printing error
-/// messages to stderr.  If NULL, or default, "libgccjit.so" is used.
-pub const GCC_JIT_STR_OPTION_PROGNAME: enum_gcc_jit_str_option = 0;
-/// TODO
-pub const GCC_JIT_NUM_STR_OPTIONS: enum_gcc_jit_str_option = 1;
+pub const gcc_jit_str_option = struct {
+    pub const Type = c_uint;
+
+    /// The name of the program, for use as a prefix when printing error
+    /// messages to stderr.  If NULL, or default, "libgccjit.so" is used.
+    pub const PROGNAME: Type = 0;
+
+    /// TODO
+    pub const NUM_OPTIONS: Type = 1;
+};
 
 /// Options taking int values.
 pub const enum_gcc_jit_int_option = c_uint;

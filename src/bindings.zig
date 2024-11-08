@@ -452,6 +452,21 @@ pub const gcc_jit_type = opaque {
     pub const get_const = gcc_jit_type_get_const;
     /// Given type "T", get type "volatile T".
     pub const get_volatile = gcc_jit_type_get_volatile;
+
+    pub usingnamespace if (options.abi_version >= 7) struct {
+        extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
+
+        /// Given type "T", get type:
+        ///
+        ///   T __attribute__ ((aligned (ALIGNMENT_IN_BYTES)))
+        ///
+        /// The alignment must be a power of two.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
+        pub const get_aligned = gcc_jit_type_get_aligned;
+    } else struct {};
 };
 
 /// A gcc_jit_struct encapsulates a struct type, either one that we have
@@ -1120,19 +1135,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 7) struct {
-    /// Given type "T", get type:
-    ///
-    ///   T __attribute__ ((aligned (ALIGNMENT_IN_BYTES)))
-    ///
-    /// The alignment must be a power of two.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
-    pub extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 8) struct {
     /// Given type "T", get type:

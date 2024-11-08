@@ -463,7 +463,7 @@ pub const Type = opaque {
         pub fn getAligned(self: *Type, alignment_in_bytes: usize) *Type {
             std.debug.assert(std.math.isPowerOfTwo(alignment_in_bytes));
 
-            const c_type = c.gcc_jit_type_get_aligned(self.toC(), alignment_in_bytes);
+            const c_type = c.gcc_jit_type.get_aligned(self.toC(), alignment_in_bytes);
             return Type.fromC(c_type orelse unreachable);
         }
     } else struct {};

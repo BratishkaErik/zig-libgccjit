@@ -991,23 +991,23 @@ pub const ExtendedAsm = if (options.abi_version >= 15) opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *ExtendedAsm) *Object {
-        const c_object = c.gcc_jit_extended_asm_as_object(self.toC());
+        const c_object = c.gcc_jit_extended_asm.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn setVolatileFlag(self: *ExtendedAsm, flag: bool) void {
-        c.gcc_jit_extended_asm_set_volatile_flag(self.toC(), @intFromBool(flag));
+        c.gcc_jit_extended_asm.set_volatile_flag(self.toC(), @intFromBool(flag));
     }
     pub fn setInlineFlag(self: *ExtendedAsm, flag: bool) void {
-        c.gcc_jit_extended_asm_set_inline_flag(self.toC(), @intFromBool(flag));
+        c.gcc_jit_extended_asm.set_inline_flag(self.toC(), @intFromBool(flag));
     }
     pub fn addOutputOperand(self: *ExtendedAsm, asm_symbolic_name: ?[:0]const u8, constraint: [:0]const u8, dest: *Lvalue) void {
-        c.gcc_jit_extended_asm_add_output_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, dest.toC());
+        c.gcc_jit_extended_asm.add_output_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, dest.toC());
     }
     pub fn addInputOperand(self: *ExtendedAsm, asm_symbolic_name: ?[:0]const u8, constraint: [:0]const u8, src: *Rvalue) void {
-        c.gcc_jit_extended_asm_add_input_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, src.toC());
+        c.gcc_jit_extended_asm.add_input_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, src.toC());
     }
     pub fn addClobber(self: *ExtendedAsm, victim: [:0]const u8) void {
-        c.gcc_jit_extended_asm_add_clobber(self.toC(), victim.ptr);
+        c.gcc_jit_extended_asm.add_clobber(self.toC(), victim.ptr);
     }
 } else opaque {};
 

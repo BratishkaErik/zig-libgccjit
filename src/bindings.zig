@@ -386,6 +386,24 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector
         pub const new_rvalue_from_vector = gcc_jit_context_new_rvalue_from_vector;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 11) struct {
+        extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
+
+        /// Add an arbitrary gcc driver option to the context.
+        /// The context takes a copy of the string, so the
+        /// (const char *) optname is not needed anymore after the call
+        /// returns.
+        ///
+        /// Note that only some options are likely to be meaningful; there is no
+        /// "frontend" within libgccjit, so typically only those affecting
+        /// assembler and linker are likely to be useful.
+        ///
+        /// This entrypoint was added in LIBGCCJIT_ABI_11; you can test for
+        /// its presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
+        pub const add_driver_option = gcc_jit_context_add_driver_option;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -1175,22 +1193,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 11) struct {
-    /// Add an arbitrary gcc driver option to the context.
-    /// The context takes a copy of the string, so the
-    /// (const char *) optname is not needed anymore after the call
-    /// returns.
-    ///
-    /// Note that only some options are likely to be meaningful; there is no
-    /// "frontend" within libgccjit, so typically only those affecting
-    /// assembler and linker are likely to be useful.
-    ///
-    /// This entrypoint was added in LIBGCCJIT_ABI_11; you can test for
-    /// its presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
-    pub extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 12) struct {
     /// Create a bit field, for use within a struct or union.

@@ -293,7 +293,7 @@ pub const Context = opaque {
     // ABI version 11
     pub usingnamespace if (options.abi_version >= 11) struct {
         pub fn addDriverOption(self: *Context, optname: [:0]const u8) void {
-            c.gcc_jit_context_add_driver_option(self.toC(), optname.ptr);
+            c.gcc_jit_context.add_driver_option(self.toC(), optname.ptr);
         }
     } else struct {};
 

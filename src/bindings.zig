@@ -1249,15 +1249,18 @@ pub usingnamespace if (options.abi_version >= 15) struct {
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 16) struct {
-    pub usingnamespace gcc_jit_function_type;
     /// A gcc_jit_function_type encapsulates a function type.
     pub const gcc_jit_function_type = opaque {
+        extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
+        extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
+        extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
+
         /// Given a function type, return its return type.
-        pub extern fn gcc_jit_function_type_get_return_type(function_type: *gcc_jit_function_type) ?*gcc_jit_type;
+        pub const get_return_type = gcc_jit_function_type_get_return_type;
         /// Given a function type, return its number of parameters.
-        pub extern fn gcc_jit_function_type_get_param_count(function_type: *gcc_jit_function_type) usize;
+        pub const get_param_count = gcc_jit_function_type_get_param_count;
         /// Given a function type, return the type of the specified parameter.
-        pub extern fn gcc_jit_function_type_get_param_type(function_type: *gcc_jit_function_type, index: usize) ?*gcc_jit_type;
+        pub const get_param_type = gcc_jit_function_type_get_param_type;
     };
 
     pub usingnamespace gcc_jit_vector_type;

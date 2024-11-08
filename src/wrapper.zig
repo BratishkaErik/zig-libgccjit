@@ -1027,14 +1027,14 @@ pub const FunctionType = if (options.abi_version >= 16) opaque {
     // Functions itself
     // 1
     pub fn getReturnType(self: *FunctionType) *Type {
-        const c_type = c.gcc_jit_function_type_get_return_type(self.toC());
+        const c_type = c.gcc_jit_function_type.get_return_type(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getParamCount(self: *FunctionType) usize {
-        return c.gcc_jit_function_type_get_param_count(self.toC());
+        return c.gcc_jit_function_type.get_param_count(self.toC());
     }
     pub fn getParamType(self: *FunctionType, index: usize) *Type {
-        const c_type = c.gcc_jit_function_type_get_param_type(self.toC(), index);
+        const c_type = c.gcc_jit_function_type.get_param_type(self.toC(), index);
         return Type.fromC(c_type orelse unreachable);
     }
 } else opaque {};

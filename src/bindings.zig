@@ -396,26 +396,33 @@ pub const gcc_jit_field = opaque {
     pub const as_object = gcc_jit_field_as_object;
 };
 
-pub usingnamespace gcc_jit_function;
 /// A gcc_jit_function encapsulates a function: either one that you're
 /// creating yourself, or a reference to one that you're dynamically
 /// linking to within the rest of the process.
 pub const gcc_jit_function = opaque {
+    extern fn gcc_jit_function_as_object(func: *gcc_jit_function) ?*gcc_jit_object;
+    extern fn gcc_jit_function_get_param(func: *gcc_jit_function, index: c_int) ?*gcc_jit_param;
+    extern fn gcc_jit_function_dump_to_dot(func: *gcc_jit_function, path: [*:0]const u8) void;
+
+    extern fn gcc_jit_function_new_block(func: *gcc_jit_function, name: ?[*:0]const u8) ?*gcc_jit_block;
+
+    extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
+
     /// Upcasting from function to object.
-    pub extern fn gcc_jit_function_as_object(func: *gcc_jit_function) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_function_as_object;
     /// Get a specific param of a function by index. TODO index >= 0
-    pub extern fn gcc_jit_function_get_param(func: *gcc_jit_function, index: c_int) ?*gcc_jit_param;
+    pub const get_param = gcc_jit_function_get_param;
     /// Emit the function in graphviz format.
-    pub extern fn gcc_jit_function_dump_to_dot(func: *gcc_jit_function, path: [*:0]const u8) void;
+    pub const dump_to_dot = gcc_jit_function_dump_to_dot;
 
     /// Create a block.
     /// The name can be NULL, or you can give it a meaningful name, which
     /// may show up in dumps of the internal representation, and in error
     /// messages.
-    pub extern fn gcc_jit_function_new_block(func: *gcc_jit_function, name: ?[*:0]const u8) ?*gcc_jit_block;
+    pub const new_block = gcc_jit_function_new_block;
 
     /// TODO func kind should not be IMPORTED
-    pub extern fn gcc_jit_function_new_local(func: *gcc_jit_function, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
+    pub const new_local = gcc_jit_function_new_local;
 };
 
 pub usingnamespace gcc_jit_block;

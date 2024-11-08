@@ -605,28 +605,28 @@ pub const Function = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Function) *Object {
-        const c_object = c.gcc_jit_function_as_object(self.toC());
+        const c_object = c.gcc_jit_function.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn getParam(self: *Function, index: c_int) *Param {
         std.debug.assert(index >= 0);
 
-        const c_param = c.gcc_jit_function_get_param(self.toC(), index);
+        const c_param = c.gcc_jit_function.get_param(self.toC(), index);
         return Param.fromC(c_param orelse unreachable);
     }
     pub fn dumpToDot(self: *Function, path: [:0]const u8) void {
-        c.gcc_jit_function_dump_to_dot(self.toC(), path.ptr);
+        c.gcc_jit_function.dump_to_dot(self.toC(), path.ptr);
     }
 
     // 2
     pub fn newBlock(self: *Function, Name: union(enum) { name: [:0]const u8, no_name }) *Block {
-        const c_block = c.gcc_jit_function_new_block(self.toC(), if (Name == .name) Name.name.ptr else null);
+        const c_block = c.gcc_jit_function.new_block(self.toC(), if (Name == .name) Name.name.ptr else null);
         return Block.fromC(c_block orelse unreachable);
     }
 
     // 3
     pub fn newLocal(self: *Function, loc: Location, local_type: *Type, name: [:0]const u8) *Lvalue {
-        const c_lvalue = c.gcc_jit_function_new_local(self.toC(), loc.toC(), local_type.toC(), name.ptr);
+        const c_lvalue = c.gcc_jit_function.new_local(self.toC(), loc.toC(), local_type.toC(), name.ptr);
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 

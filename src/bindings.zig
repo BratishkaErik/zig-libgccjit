@@ -534,6 +534,18 @@ pub const gcc_jit_function = opaque {
 
     /// TODO func kind should not be IMPORTED
     pub const new_local = gcc_jit_function_new_local;
+
+    pub usingnamespace if (options.abi_version >= 9) struct {
+        extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
+
+        /// Get the address of a function as an rvalue, of function pointer
+        /// type.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_9; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_function_get_address
+        pub const get_address = gcc_jit_function_get_address;
+    } else struct {};
 };
 
 /// A gcc_jit_block encapsulates a "basic block" of statements within a
@@ -1150,16 +1162,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 9) struct {
-    /// Get the address of a function as an rvalue, of function pointer
-    /// type.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_9; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_function_get_address
-    pub extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 10) struct {
     /// Build a vector rvalue from an array of elements.

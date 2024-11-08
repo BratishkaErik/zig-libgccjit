@@ -633,7 +633,7 @@ pub const Function = opaque {
     // ABI version 9
     pub usingnamespace if (options.abi_version >= 9) struct {
         pub fn getVector(self: *Function, loc: Location) error{NullRvalue}!*Rvalue {
-            const c_rvalue = c.gcc_jit_function_get_address(self.toC(), loc.toC());
+            const c_rvalue = c.gcc_jit_function.get_address(self.toC(), loc.toC());
             return Rvalue.fromC(c_rvalue orelse return error.NullRvalue);
         }
     } else struct {};

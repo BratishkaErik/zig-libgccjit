@@ -251,7 +251,7 @@ pub const Context = opaque {
     // ABI version 2
     pub usingnamespace if (options.abi_version >= 2) struct {
         pub fn setBoolAllowUnreachableBlocks(self: *Context, bool_value: bool) void {
-            c.gcc_jit_context_set_bool_allow_unreachable_blocks(self.toC(), @intFromBool(bool_value));
+            c.gcc_jit_context.set_bool_allow_unreachable_blocks(self.toC(), @intFromBool(bool_value));
         }
     } else struct {};
 

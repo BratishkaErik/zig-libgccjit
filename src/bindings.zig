@@ -310,6 +310,20 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_command_line_option
         pub const add_command_line_option = gcc_jit_context_add_command_line_option;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 2) struct {
+        extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
+
+        /// By default, libgccjit will issue an error about unreachable blocks
+        /// within a function.
+        ///
+        /// This option can be used to disable that error.
+        ///
+        /// This entrypoint was added in LIBGCCJIT_ABI_2; you can test for
+        /// its presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
+        pub const set_bool_allow_unreachable_blocks = gcc_jit_context_set_bool_allow_unreachable_blocks;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -950,18 +964,6 @@ pub const gcc_jit_comparison = struct {
 };
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 2) struct {
-    // By default, libgccjit will issue an error about unreachable blocks
-    // within a function.
-    //
-    // This option can be used to disable that error.
-    //
-    // This entrypoint was added in LIBGCCJIT_ABI_2; you can test for
-    // its presence using
-    //   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
-    pub extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 3) struct {
     /// A gcc_jit_case is for use when building multiway branches via

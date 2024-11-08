@@ -44,7 +44,7 @@ pub const gcc_jit_context = opaque {
 
     extern fn gcc_jit_context_new_location(ctxt: *gcc_jit_context, filename: [*:0]const u8, line: c_int, column: c_int) ?*gcc_jit_location;
 
-    extern fn gcc_jit_context_get_type(ctxt: *gcc_jit_context, @"type": enum_gcc_jit_types) ?*gcc_jit_type;
+    extern fn gcc_jit_context_get_type(ctxt: *gcc_jit_context, @"type": gcc_jit_types.Type) ?*gcc_jit_type;
     extern fn gcc_jit_context_get_int_type(ctxt: ?*gcc_jit_context, num_bytes: c_int, is_signed: c_int) ?*gcc_jit_type;
 
     extern fn gcc_jit_context_new_array_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, element_type: *gcc_jit_type, num_elements: c_int) ?*gcc_jit_type;
@@ -688,63 +688,90 @@ pub const gcc_jit_output_kind = struct {
 };
 
 /// Access to specific types.
-pub const enum_gcc_jit_types = c_uint;
-/// C's "void" type.
-pub const GCC_JIT_TYPE_VOID: enum_gcc_jit_types = 0;
-/// "void *".
-pub const GCC_JIT_TYPE_VOID_PTR: enum_gcc_jit_types = 1;
+pub const gcc_jit_types = struct {
+    pub const Type = c_uint;
 
-/// C++'s bool type; also C99's "_Bool" type, aka "bool" if using
-/// stdbool.h.
-pub const GCC_JIT_TYPE_BOOL: enum_gcc_jit_types = 2;
+    /// C's "void" type.
+    pub const VOID: Type = 0;
+    /// "void *".
+    pub const VOID_PTR: Type = 1;
 
-/// C's "char" (of some signedness).
-pub const GCC_JIT_TYPE_CHAR: enum_gcc_jit_types = 3;
-/// C's "signed char".
-pub const GCC_JIT_TYPE_SIGNED_CHAR: enum_gcc_jit_types = 4;
-/// C's "unsigned char".
-pub const GCC_JIT_TYPE_UNSIGNED_CHAR: enum_gcc_jit_types = 5;
+    /// C++'s bool type; also C99's "_Bool" type, aka "bool" if using
+    /// stdbool.h.
+    pub const BOOL: Type = 2;
 
-/// C's "signed short".
-pub const GCC_JIT_TYPE_SHORT: enum_gcc_jit_types = 6;
-/// C's "unsigned short".
-pub const GCC_JIT_TYPE_UNSIGNED_SHORT: enum_gcc_jit_types = 7;
+    /// C's "char" (of some signedness).
+    pub const CHAR: Type = 3;
+    /// C's "signed char".
+    pub const SIGNED_CHAR: Type = 4;
+    /// C's "unsigned char".
+    pub const UNSIGNED_CHAR: Type = 5;
 
-/// C's "signed int".
-pub const GCC_JIT_TYPE_INT: enum_gcc_jit_types = 8;
-/// C's "unsigned int".
-pub const GCC_JIT_TYPE_UNSIGNED_INT: enum_gcc_jit_types = 9;
+    /// C's "signed short".
+    pub const SHORT: Type = 6;
+    /// C's "unsigned short".
+    pub const UNSIGNED_SHORT: Type = 7;
 
-/// C's "signed long".
-pub const GCC_JIT_TYPE_LONG: enum_gcc_jit_types = 10;
-/// C's "unsigned long".
-pub const GCC_JIT_TYPE_UNSIGNED_LONG: enum_gcc_jit_types = 11;
-/// C99's "signed long long".
-pub const GCC_JIT_TYPE_LONG_LONG: enum_gcc_jit_types = 12;
-/// C99's "unsigned long long".
-pub const GCC_JIT_TYPE_UNSIGNED_LONG_LONG: enum_gcc_jit_types = 13;
+    /// C's "signed int".
+    pub const INT: Type = 8;
+    /// C's "unsigned int".
+    pub const UNSIGNED_INT: Type = 9;
 
-/// TODO
-pub const GCC_JIT_TYPE_FLOAT: enum_gcc_jit_types = 14;
-/// TODO
-pub const GCC_JIT_TYPE_DOUBLE: enum_gcc_jit_types = 15;
-/// TODO
-pub const GCC_JIT_TYPE_LONG_DOUBLE: enum_gcc_jit_types = 16;
+    /// C's "signed long".
+    pub const LONG: Type = 10;
+    /// C's "unsigned long".
+    pub const UNSIGNED_LONG: Type = 11;
+    /// C99's "signed long long".
+    pub const LONG_LONG: Type = 12;
+    /// C99's "unsigned long long".
+    pub const UNSIGNED_LONG_LONG: Type = 13;
 
-/// C type: (const char *).
-pub const GCC_JIT_TYPE_CONST_CHAR_PTR: enum_gcc_jit_types = 17;
+    /// TODO
+    pub const FLOAT: Type = 14;
+    /// TODO
+    pub const DOUBLE: Type = 15;
+    /// TODO
+    pub const LONG_DOUBLE: Type = 16;
 
-/// The C "size_t" type.
-pub const GCC_JIT_TYPE_SIZE_T: enum_gcc_jit_types = 18;
-/// C type: (FILE *)
-pub const GCC_JIT_TYPE_FILE_PTR: enum_gcc_jit_types = 19;
+    /// C type: (const char *).
+    pub const CONST_CHAR_PTR: Type = 17;
 
-/// TODO
-pub const GCC_JIT_TYPE_COMPLEX_FLOAT: enum_gcc_jit_types = 20;
-/// TODO
-pub const GCC_JIT_TYPE_COMPLEX_DOUBLE: enum_gcc_jit_types = 21;
-/// TODO
-pub const GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE: enum_gcc_jit_types = 22;
+    /// The C "size_t" type.
+    pub const SIZE_T: Type = 18;
+    /// C type: (FILE *)
+    pub const FILE_PTR: Type = 19;
+
+    /// TODO
+    pub const COMPLEX_FLOAT: Type = 20;
+    /// TODO
+    pub const COMPLEX_DOUBLE: Type = 21;
+    /// TODO
+    pub const COMPLEX_LONG_DOUBLE: Type = 22;
+
+    pub usingnamespace if (options.abi_version >= 20) struct {
+        /// TODO
+        pub const UINT8_T: gcc_jit_types.Type = 23;
+        /// TODO
+        pub const UINT16_T: gcc_jit_types.Type = 24;
+        /// TODO
+        pub const UINT32_T: gcc_jit_types.Type = 25;
+        /// TODO
+        pub const UINT64_T: gcc_jit_types.Type = 26;
+        /// TODO
+        pub const UINT128_T: gcc_jit_types.Type = 27;
+
+        /// TODO
+        pub const INT8_T: gcc_jit_types.Type = 28;
+        /// TODO
+        pub const INT16_T: gcc_jit_types.Type = 29;
+        /// TODO
+        pub const INT32_T: gcc_jit_types.Type = 30;
+        /// TODO
+        pub const INT64_T: gcc_jit_types.Type = 31;
+        /// TODO
+        pub const INT128_T: gcc_jit_types.Type = 32;
+    } else struct {};
+};
 
 /// Kinds of function.
 pub const enum_gcc_jit_function_kind = c_uint;
@@ -1403,28 +1430,6 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize;
-
-    /// TODO
-    pub const GCC_JIT_TYPE_UINT8_T: enum_gcc_jit_types = 23;
-    /// TODO
-    pub const GCC_JIT_TYPE_UINT16_T: enum_gcc_jit_types = 24;
-    /// TODO
-    pub const GCC_JIT_TYPE_UINT32_T: enum_gcc_jit_types = 25;
-    /// TODO
-    pub const GCC_JIT_TYPE_UINT64_T: enum_gcc_jit_types = 26;
-    /// TODO
-    pub const GCC_JIT_TYPE_UINT128_T: enum_gcc_jit_types = 27;
-
-    /// TODO
-    pub const GCC_JIT_TYPE_INT8_T: enum_gcc_jit_types = 28;
-    /// TODO
-    pub const GCC_JIT_TYPE_INT16_T: enum_gcc_jit_types = 29;
-    /// TODO
-    pub const GCC_JIT_TYPE_INT32_T: enum_gcc_jit_types = 30;
-    /// TODO
-    pub const GCC_JIT_TYPE_INT64_T: enum_gcc_jit_types = 31;
-    /// TODO
-    pub const GCC_JIT_TYPE_INT128_T: enum_gcc_jit_types = 32;
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 21) struct {

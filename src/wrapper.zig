@@ -1089,55 +1089,55 @@ pub const OutputKind = enum(c.gcc_jit_output_kind.Type) {
 };
 
 pub const Types = blk: {
-    const types_base_enum = enum(c.enum_gcc_jit_types) {
-        void = c.GCC_JIT_TYPE_VOID,
-        void_ptr = c.GCC_JIT_TYPE_VOID_PTR,
+    const types_base_enum = enum(c.gcc_jit_types.Type) {
+        void = c.gcc_jit_types.VOID,
+        void_ptr = c.gcc_jit_types.VOID_PTR,
 
-        bool = c.GCC_JIT_TYPE_BOOL,
+        bool = c.gcc_jit_types.BOOL,
 
-        char = c.GCC_JIT_TYPE_CHAR,
-        signed_char = c.GCC_JIT_TYPE_SIGNED_CHAR,
-        unsigned_char = c.GCC_JIT_TYPE_UNSIGNED_CHAR,
+        char = c.gcc_jit_types.CHAR,
+        signed_char = c.gcc_jit_types.SIGNED_CHAR,
+        unsigned_char = c.gcc_jit_types.UNSIGNED_CHAR,
 
-        short = c.GCC_JIT_TYPE_SHORT,
-        unsigned_short = c.GCC_JIT_TYPE_UNSIGNED_SHORT,
+        short = c.gcc_jit_types.SHORT,
+        unsigned_short = c.gcc_jit_types.UNSIGNED_SHORT,
 
-        int = c.GCC_JIT_TYPE_INT,
-        unsigned_int = c.GCC_JIT_TYPE_UNSIGNED_INT,
+        int = c.gcc_jit_types.INT,
+        unsigned_int = c.gcc_jit_types.UNSIGNED_INT,
 
-        long = c.GCC_JIT_TYPE_LONG,
-        unsigned_long = c.GCC_JIT_TYPE_UNSIGNED_LONG,
-        long_long = c.GCC_JIT_TYPE_LONG_LONG,
-        unsigned_long_long = c.GCC_JIT_TYPE_UNSIGNED_LONG_LONG,
+        long = c.gcc_jit_types.LONG,
+        unsigned_long = c.gcc_jit_types.UNSIGNED_LONG,
+        long_long = c.gcc_jit_types.LONG_LONG,
+        unsigned_long_long = c.gcc_jit_types.UNSIGNED_LONG_LONG,
 
-        float = c.GCC_JIT_TYPE_FLOAT,
-        double = c.GCC_JIT_TYPE_DOUBLE,
-        long_double = c.GCC_JIT_TYPE_LONG_DOUBLE,
+        float = c.gcc_jit_types.FLOAT,
+        double = c.gcc_jit_types.DOUBLE,
+        long_double = c.gcc_jit_types.LONG_DOUBLE,
 
-        const_char_ptr = c.GCC_JIT_TYPE_CONST_CHAR_PTR,
+        const_char_ptr = c.gcc_jit_types.CONST_CHAR_PTR,
 
         // c lib types
-        size_t = c.GCC_JIT_TYPE_SIZE_T,
-        file_ptr = c.GCC_JIT_TYPE_FILE_PTR,
+        size_t = c.gcc_jit_types.SIZE_T,
+        file_ptr = c.gcc_jit_types.FILE_PTR,
 
-        complex_float = c.GCC_JIT_TYPE_COMPLEX_FLOAT,
-        complex_double = c.GCC_JIT_TYPE_COMPLEX_DOUBLE,
-        complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
+        complex_float = c.gcc_jit_types.COMPLEX_FLOAT,
+        complex_double = c.gcc_jit_types.COMPLEX_DOUBLE,
+        complex_long_double = c.gcc_jit_types.COMPLEX_LONG_DOUBLE,
     };
     // ABI version 20
-    const abi_20_append_enum = if (options.abi_version >= 20) enum(c.enum_gcc_jit_types) {
-        uint8_t = c.GCC_JIT_TYPE_UINT8_T,
-        uint16_t = c.GCC_JIT_TYPE_UINT16_T,
-        uint32_t = c.GCC_JIT_TYPE_UINT32_T,
-        uint64_t = c.GCC_JIT_TYPE_UINT64_T,
-        uint128_t = c.GCC_JIT_TYPE_UINT128_T,
+    const abi_20_append_enum = if (options.abi_version >= 20) enum(c.gcc_jit_types.Type) {
+        uint8_t = c.gcc_jit_types.UINT8_T,
+        uint16_t = c.gcc_jit_types.UINT16_T,
+        uint32_t = c.gcc_jit_types.UINT32_T,
+        uint64_t = c.gcc_jit_types.UINT64_T,
+        uint128_t = c.gcc_jit_types.UINT128_T,
 
-        int8_t = c.GCC_JIT_TYPE_INT8_T,
-        int16_t = c.GCC_JIT_TYPE_INT16_T,
-        int32_t = c.GCC_JIT_TYPE_INT32_T,
-        int64_t = c.GCC_JIT_TYPE_INT64_T,
-        int128_t = c.GCC_JIT_TYPE_INT128_T,
-    } else enum(c.enum_gcc_jit_types) {};
+        int8_t = c.gcc_jit_types.INT8_T,
+        int16_t = c.gcc_jit_types.INT16_T,
+        int32_t = c.gcc_jit_types.INT32_T,
+        int64_t = c.gcc_jit_types.INT64_T,
+        int128_t = c.gcc_jit_types.INT128_T,
+    } else enum(c.gcc_jit_types.Type) {};
 
     const Types_typeInfo = ti: {
         var T = @typeInfo(types_base_enum);

@@ -310,7 +310,7 @@ pub const Context = opaque {
     // ABI version 15
     pub usingnamespace if (options.abi_version >= 15) struct {
         pub fn addTopLevelAsm(self: *Context, loc: Location, asm_statements: [:0]const u8) void {
-            c.gcc_jit_context_add_top_level_asm(self.toC(), loc.toC(), asm_statements.ptr);
+            c.gcc_jit_context.add_top_level_asm(self.toC(), loc.toC(), asm_statements.ptr);
         }
     } else struct {};
 
@@ -713,14 +713,14 @@ pub const Block = opaque {
     // ABI version 15
     pub usingnamespace if (options.abi_version >= 15) struct {
         pub fn addExtendedAsm(self: *Block, loc: Location, asm_template: [:0]const u8) error{NullExtendedAsm}!*ExtendedAsm {
-            const c_extended_asm = c.gcc_jit_block_add_extended_asm(self.toC(), loc.toC(), asm_template.ptr);
+            const c_extended_asm = c.gcc_jit_block.add_extended_asm(self.toC(), loc.toC(), asm_template.ptr);
             return ExtendedAsm.fromC(c_extended_asm orelse return error.NullExtendedAsm);
         }
         pub fn endWithExtendedAsmGoto(self: *Block, loc: Location, asm_template: [:0]const u8, goto_blocks: []*Block, FallthroughBlock: union(enum) { fallthrough_block: *Block, no_fallthrough_block: void }) *ExtendedAsm {
             std.debug.assert(goto_blocks.len < std.math.maxInt(c_int));
 
             const c_goto_blocks_slice: []*Block.corresponding_c_struct = @ptrCast(goto_blocks);
-            const c_extended_asm = c.gcc_jit_block_end_with_extended_asm_goto(self.toC(), loc.toC(), asm_template.ptr, @intCast(c_goto_blocks_slice.len), c_goto_blocks_slice.ptr, if (FallthroughBlock == .fallthrough_block) FallthroughBlock.fallthrough_block.toC() else null);
+            const c_extended_asm = c.gcc_jit_block.end_with_extended_asm_goto(self.toC(), loc.toC(), asm_template.ptr, @intCast(c_goto_blocks_slice.len), c_goto_blocks_slice.ptr, if (FallthroughBlock == .fallthrough_block) FallthroughBlock.fallthrough_block.toC() else null);
             return ExtendedAsm.fromC(c_extended_asm orelse unreachable);
         }
     } else struct {};

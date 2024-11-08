@@ -416,6 +416,14 @@ pub const gcc_jit_context = opaque {
         /// TODO type is int or bool, width should be positive, known size of type
         pub const new_bitfield = gcc_jit_context_new_bitfield;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 15) struct {
+        extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
+
+        /// Add "asm_stmts", a set of top-level asm statements, analogous to
+        /// those created by GCC's "basic" asm syntax in C at file scope.
+        pub const add_top_level_asm = gcc_jit_context_add_top_level_asm;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -730,6 +738,24 @@ pub const gcc_jit_block = opaque {
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
         pub const end_with_switch = gcc_jit_block_end_with_switch;
+    } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 15) struct {
+        extern fn gcc_jit_block_add_extended_asm(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) ?*gcc_jit_extended_asm;
+        extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm;
+
+        /// Create a gcc_jit_extended_asm for an extended asm statement
+        /// with no control flow (i.e. without the goto qualifier).
+        ///
+        /// The asm_template parameter  corresponds to the AssemblerTemplate
+        /// within C's extended asm syntax.  It must be non-NULL.
+        pub const add_extended_asm = gcc_jit_block_add_extended_asm;
+        /// Create a gcc_jit_extended_asm for an extended asm statement
+        /// that may perform jumps, and use it to terminate the given block.
+        /// This is equivalent to the "goto" qualifier in C's extended asm
+        /// syntax.
+        /// TODO num_goto_blocks >= 0
+        pub const end_with_extended_asm_goto = gcc_jit_block_end_with_extended_asm_goto;
     } else struct {};
 };
 
@@ -1223,59 +1249,40 @@ pub usingnamespace if (options.abi_version >= 14) struct {
     pub extern fn gcc_jit_global_set_initializer(global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
 } else struct {};
 
-pub usingnamespace if (options.abi_version >= 15) struct {
-    /// A gcc_jit_extended_asm represents an assembly language statement,
-    /// analogous to an extended "asm" statement in GCC's C front-end: a series
-    /// of low-level instructions inside a function that convert inputs to
-    /// outputs.
-    pub const gcc_jit_extended_asm = opaque {
-        extern fn gcc_jit_extended_asm_as_object(ext_asm: *gcc_jit_extended_asm) ?*gcc_jit_object;
-        extern fn gcc_jit_extended_asm_set_volatile_flag(ext_asm: *gcc_jit_extended_asm, flag: c_int) void;
-        extern fn gcc_jit_extended_asm_set_inline_flag(ext_asm: *gcc_jit_extended_asm, flag: c_int) void;
-        extern fn gcc_jit_extended_asm_add_output_operand(ext_asm: *gcc_jit_extended_asm, asm_symbolic_name: ?[*:0]const u8, constraint: [*:0]const u8, dest: *gcc_jit_lvalue) void;
-        extern fn gcc_jit_extended_asm_add_input_operand(ext_asm: *gcc_jit_extended_asm, asm_symbolic_name: ?[*:0]const u8, constraint: [*:0]const u8, src: *gcc_jit_rvalue) void;
-        extern fn gcc_jit_extended_asm_add_clobber(ext_asm: *gcc_jit_extended_asm, victim: [*:0]const u8) void;
+/// A gcc_jit_extended_asm represents an assembly language statement,
+/// analogous to an extended "asm" statement in GCC's C front-end: a series
+/// of low-level instructions inside a function that convert inputs to
+/// outputs.
+pub const gcc_jit_extended_asm = if (options.abi_version >= 15) opaque {
+    extern fn gcc_jit_extended_asm_as_object(ext_asm: *gcc_jit_extended_asm) ?*gcc_jit_object;
+    extern fn gcc_jit_extended_asm_set_volatile_flag(ext_asm: *gcc_jit_extended_asm, flag: c_int) void;
+    extern fn gcc_jit_extended_asm_set_inline_flag(ext_asm: *gcc_jit_extended_asm, flag: c_int) void;
+    extern fn gcc_jit_extended_asm_add_output_operand(ext_asm: *gcc_jit_extended_asm, asm_symbolic_name: ?[*:0]const u8, constraint: [*:0]const u8, dest: *gcc_jit_lvalue) void;
+    extern fn gcc_jit_extended_asm_add_input_operand(ext_asm: *gcc_jit_extended_asm, asm_symbolic_name: ?[*:0]const u8, constraint: [*:0]const u8, src: *gcc_jit_rvalue) void;
+    extern fn gcc_jit_extended_asm_add_clobber(ext_asm: *gcc_jit_extended_asm, victim: [*:0]const u8) void;
 
-        /// Upcasting from extended asm to object.
-        pub const as_object = gcc_jit_extended_asm_as_object;
-        /// Set whether the gcc_jit_extended_asm has side-effects, equivalent to
-        /// the "volatile" qualifier in C's extended asm syntax.
-        pub const set_volatile_flag = gcc_jit_extended_asm_set_volatile_flag;
-        /// Set the equivalent of the "inline" qualifier in C's extended asm
-        /// syntax.
-        pub const set_inline_flag = gcc_jit_extended_asm_set_inline_flag;
-        /// Add an output operand to the extended asm statement.
-        /// "asm_symbolic_name" can be NULL.
-        /// "constraint" and "dest" must be non-NULL.
-        /// This function can't be called on an "asm goto" as such instructions
-        /// can't have outputs
-        pub const add_output_operand = gcc_jit_extended_asm_add_output_operand;
-        /// Add an input operand to the extended asm statement.
-        /// "asm_symbolic_name" can be NULL.
-        /// "constraint" and "src" must be non-NULL.
-        pub const add_input_operand = gcc_jit_extended_asm_add_input_operand;
-        /// Add "victim" to the list of registers clobbered by the extended
-        /// asm statement.  It must be non-NULL.
-        pub const add_clobber = gcc_jit_extended_asm_add_clobber;
-    };
-
-    /// Create a gcc_jit_extended_asm for an extended asm statement
-    /// with no control flow (i.e. without the goto qualifier).
-    ///
-    /// The asm_template parameter  corresponds to the AssemblerTemplate
-    /// within C's extended asm syntax.  It must be non-NULL.
-    pub extern fn gcc_jit_block_add_extended_asm(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) ?*gcc_jit_extended_asm;
-    /// Create a gcc_jit_extended_asm for an extended asm statement
-    /// that may perform jumps, and use it to terminate the given block.
-    /// This is equivalent to the "goto" qualifier in C's extended asm
+    /// Upcasting from extended asm to object.
+    pub const as_object = gcc_jit_extended_asm_as_object;
+    /// Set whether the gcc_jit_extended_asm has side-effects, equivalent to
+    /// the "volatile" qualifier in C's extended asm syntax.
+    pub const set_volatile_flag = gcc_jit_extended_asm_set_volatile_flag;
+    /// Set the equivalent of the "inline" qualifier in C's extended asm
     /// syntax.
-    /// TODO num_goto_blocks >= 0
-    pub extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm;
-
-    /// Add "asm_stmts", a set of top-level asm statements, analogous to
-    /// those created by GCC's "basic" asm syntax in C at file scope.
-    pub extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
-} else struct {};
+    pub const set_inline_flag = gcc_jit_extended_asm_set_inline_flag;
+    /// Add an output operand to the extended asm statement.
+    /// "asm_symbolic_name" can be NULL.
+    /// "constraint" and "dest" must be non-NULL.
+    /// This function can't be called on an "asm goto" as such instructions
+    /// can't have outputs
+    pub const add_output_operand = gcc_jit_extended_asm_add_output_operand;
+    /// Add an input operand to the extended asm statement.
+    /// "asm_symbolic_name" can be NULL.
+    /// "constraint" and "src" must be non-NULL.
+    pub const add_input_operand = gcc_jit_extended_asm_add_input_operand;
+    /// Add "victim" to the list of registers clobbered by the extended
+    /// asm statement.  It must be non-NULL.
+    pub const add_clobber = gcc_jit_extended_asm_add_clobber;
+} else opaque {};
 
 pub usingnamespace if (options.abi_version >= 16) struct {
     /// A gcc_jit_function_type encapsulates a function type.

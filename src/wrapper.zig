@@ -318,17 +318,17 @@ pub const Context = opaque {
     pub usingnamespace if (options.abi_version >= 19) struct {
         pub fn newArrayConstructor(self: *Context, loc: Location, array_type: *Type, values: []?*Rvalue) *Rvalue {
             const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
-            const c_rvalue = c.gcc_jit_context_new_array_constructor(self.toC(), loc.toC(), array_type.toC(), c_values_slice.len, c_values_slice.ptr);
+            const c_rvalue = c.gcc_jit_context.new_array_constructor(self.toC(), loc.toC(), array_type.toC(), c_values_slice.len, c_values_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
         pub fn newStructConstructor(self: *Context, loc: Location, struct_type: *Type, fields: []?*Field, values: []?*Rvalue) *Rvalue {
             const c_fields_slice: []?*Field.corresponding_c_struct = @ptrCast(fields);
             const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
-            const c_rvalue = c.gcc_jit_context_new_struct_constructor(self.toC(), loc.toC(), struct_type.toC(), c_values_slice.len, c_fields_slice.ptr, c_values_slice.ptr);
+            const c_rvalue = c.gcc_jit_context.new_struct_constructor(self.toC(), loc.toC(), struct_type.toC(), c_values_slice.len, c_fields_slice.ptr, c_values_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
         pub fn newUnionConstructor(self: *Context, loc: Location, union_type: *Type, field: ?*Field, value: ?*Rvalue) *Rvalue {
-            const c_rvalue = c.gcc_jit_context_new_union_constructor(self.toC(), loc.toC(), union_type.toC(), if (field) |f| f.toC() else null, if (value) |v| v.toC() else null);
+            const c_rvalue = c.gcc_jit_context.new_union_constructor(self.toC(), loc.toC(), union_type.toC(), if (field) |f| f.toC() else null, if (value) |v| v.toC() else null);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};

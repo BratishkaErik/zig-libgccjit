@@ -354,6 +354,25 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
         pub const set_timer = gcc_jit_context_set_timer;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 5) struct {
+        extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
+
+        /// Implementation detail:
+        /// libgccjit internally generates assembler, and uses "driver" code
+        /// for converting it to other formats (e.g. shared libraries).
+        ///
+        /// By default, libgccjit will use an embedded copy of the driver
+        /// code.
+        ///
+        /// This option can be used to instead invoke an external driver executable
+        /// as a subprocess.
+        ///
+        /// This entrypoint was added in LIBGCCJIT_ABI_5; you can test for
+        /// its presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
+        pub const set_bool_use_external_driver = gcc_jit_context_set_bool_use_external_driver;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -1090,23 +1109,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 5) struct {
-    /// Implementation detail:
-    /// libgccjit internally generates assembler, and uses "driver" code
-    /// for converting it to other formats (e.g. shared libraries).
-    ///
-    /// By default, libgccjit will use an embedded copy of the driver
-    /// code.
-    ///
-    /// This option can be used to instead invoke an external driver executable
-    /// as a subprocess.
-    ///
-    /// This entrypoint was added in LIBGCCJIT_ABI_5; you can test for
-    /// its presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
-    pub extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 6) struct {
     /// Mark/clear a call as needing tail-call optimization.

@@ -277,7 +277,7 @@ pub const Context = opaque {
     // ABI version 5
     pub usingnamespace if (options.abi_version >= 5) struct {
         pub fn setBoolUseExternalDriver(self: *Context, bool_value: bool) void {
-            c.gcc_jit_context_set_bool_use_external_driver(self.toC(), @intFromBool(bool_value));
+            c.gcc_jit_context.set_bool_use_external_driver(self.toC(), @intFromBool(bool_value));
         }
     } else struct {};
 

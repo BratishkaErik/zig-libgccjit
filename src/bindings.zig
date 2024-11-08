@@ -314,7 +314,6 @@ pub const gcc_jit_result = opaque {
     pub const release = gcc_jit_result_release;
 };
 
-pub usingnamespace gcc_jit_object;
 /// An object created within a context.  Such objects are automatically
 /// cleaned up when the context is released.
 ///
@@ -335,12 +334,15 @@ pub usingnamespace gcc_jit_object;
 ///   +- gcc_jit_case
 ///   +- gcc_jit_extended_asm
 pub const gcc_jit_object = opaque {
+    extern fn gcc_jit_object_get_context(obj: *gcc_jit_object) ?*gcc_jit_context;
+    extern fn gcc_jit_object_get_debug_string(obj: *gcc_jit_object) ?[*:0]const u8;
+
     /// Which context is "obj" within?
-    pub extern fn gcc_jit_object_get_context(obj: *gcc_jit_object) ?*gcc_jit_context;
+    pub const get_context = gcc_jit_object_get_context;
     /// Get a human-readable description of this object.
     /// The string buffer is created the first time this is called on a given
     /// object, and persists until the object's context is released.
-    pub extern fn gcc_jit_object_get_debug_string(obj: *gcc_jit_object) ?[*:0]const u8;
+    pub const get_debug_string = gcc_jit_object_get_debug_string;
 };
 
 pub usingnamespace gcc_jit_location;

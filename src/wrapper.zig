@@ -391,11 +391,11 @@ pub const Object = opaque {
     // Functions itself
     // 1
     pub fn getContext(self: *Object) *Context {
-        const c_context = c.gcc_jit_object_get_context(self.toC());
+        const c_context = c.gcc_jit_object.get_context(self.toC());
         return Context.fromC(c_context orelse unreachable);
     }
     pub fn getDebugString(self: *Object) ?[:0]const u8 {
-        const c_string = c.gcc_jit_object_get_debug_string(self.toC());
+        const c_string = c.gcc_jit_object.get_debug_string(self.toC());
         return std.mem.span(c_string);
     }
 };

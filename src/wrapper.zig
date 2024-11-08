@@ -266,11 +266,11 @@ pub const Context = opaque {
     // ABI version 4
     pub usingnamespace if (options.abi_version >= 4) struct {
         pub fn getTimer(self: *Context) error{NullTimer}!*Timer {
-            const c_timer = c.gcc_jit_context_get_timer(self.toC());
+            const c_timer = c.gcc_jit_context.get_timer(self.toC());
             return Timer.fromC(c_timer orelse return error.NullTimer);
         }
         pub fn setTimer(self: *Context, timer: *Timer) void {
-            c.gcc_jit_context_set_timer(self.toC(), timer.toC());
+            c.gcc_jit_context.set_timer(self.toC(), timer.toC());
         }
     } else struct {};
 

@@ -1033,6 +1033,17 @@ pub const gcc_jit_lvalue = opaque {
         /// TODO lvalue should be global? no checks in libgccjit.cc
         pub const set_link_section = gcc_jit_lvalue_set_link_section;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 22) struct {
+        extern fn gcc_jit_lvalue_set_register_name(lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) void;
+
+        /// Make this variable a register variable and set its register name.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_22; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name
+        pub const set_register_name = gcc_jit_lvalue_set_register_name;
+    } else struct {};
 };
 
 /// A gcc_jit_param is a function parameter, used when creating a
@@ -1547,15 +1558,6 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-} else struct {};
-
-pub usingnamespace if (options.abi_version >= 22) struct {
-    /// Make this variable a register variable and set its register name.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_22; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name
-    pub extern fn gcc_jit_lvalue_set_register_name(lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) void;
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 23) struct {

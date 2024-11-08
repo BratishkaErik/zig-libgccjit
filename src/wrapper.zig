@@ -813,7 +813,7 @@ pub const Lvalue = opaque {
     // ABI version 22
     pub usingnamespace if (options.abi_version >= 22) struct {
         pub fn setRegisterName(self: *Lvalue, reg_name: [:0]const u8) void {
-            c.gcc_jit_lvalue_set_register_name(self.toC(), reg_name.ptr);
+            c.gcc_jit_lvalue.set_register_name(self.toC(), reg_name.ptr);
         }
     } else struct {};
 

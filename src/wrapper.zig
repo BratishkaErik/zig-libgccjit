@@ -1163,10 +1163,10 @@ pub const ThreadLocalStorageModel = enum(c.gcc_jit_tls_model.Type) {
     local_exec = c.gcc_jit_tls_model.LOCAL_EXEC,
 };
 
-pub const GlobalKind = enum(c.enum_gcc_jit_global_kind) {
-    exported = c.GCC_JIT_GLOBAL_EXPORTED,
-    internal = c.GCC_JIT_GLOBAL_INTERNAL,
-    imported = c.GCC_JIT_GLOBAL_IMPORTED,
+pub const GlobalKind = enum(c.gcc_jit_global_kind.Type) {
+    exported = c.gcc_jit_global_kind.EXPORTED,
+    internal = c.gcc_jit_global_kind.INTERNAL,
+    imported = c.gcc_jit_global_kind.IMPORTED,
 };
 
 pub const UnaryUp = enum(c.enum_gcc_jit_unary_op) {

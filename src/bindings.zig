@@ -60,7 +60,7 @@ pub const gcc_jit_context = opaque {
     extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: gcc_jit_function_kind.Type, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
     extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;
 
-    extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
+    extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: gcc_jit_global_kind.Type, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
 
     extern fn gcc_jit_context_new_rvalue_from_int(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_int) ?*gcc_jit_rvalue;
     extern fn gcc_jit_context_new_rvalue_from_long(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_long) ?*gcc_jit_rvalue;
@@ -816,17 +816,20 @@ pub const gcc_jit_tls_model = struct {
 };
 
 /// TODO
-pub const enum_gcc_jit_global_kind = c_uint;
-/// Global is defined by the client code and visible
-/// by name outside of this JIT context via gcc_jit_result_get_global.
-pub const GCC_JIT_GLOBAL_EXPORTED: enum_gcc_jit_global_kind = 0;
-/// Global is defined by the client code, but is invisible
-/// outside of this JIT context.  Analogous to a "static" global.
-pub const GCC_JIT_GLOBAL_INTERNAL: enum_gcc_jit_global_kind = 1;
-/// Global is not defined by the client code; we're merely
-/// referring to it.  Analogous to using an "extern" global from a
-/// header file.
-pub const GCC_JIT_GLOBAL_IMPORTED: enum_gcc_jit_global_kind = 2;
+pub const gcc_jit_global_kind = struct {
+    pub const Type = c_uint;
+
+    /// Global is defined by the client code and visible
+    /// by name outside of this JIT context via gcc_jit_result_get_global.
+    pub const EXPORTED: Type = 0;
+    /// Global is defined by the client code, but is invisible
+    /// outside of this JIT context.  Analogous to a "static" global.
+    pub const INTERNAL: Type = 1;
+    /// Global is not defined by the client code; we're merely
+    /// referring to it.  Analogous to using an "extern" global from a
+    /// header file.
+    pub const IMPORTED: Type = 2;
+};
 
 /// TODO
 pub const enum_gcc_jit_unary_op = c_uint;

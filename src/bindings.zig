@@ -676,6 +676,16 @@ pub const gcc_jit_type = opaque {
         /// Return the function type if it is one or NULL.
         pub const dyncast_function_ptr_type = gcc_jit_type_dyncast_function_ptr_type;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 20) struct {
+        extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize;
+
+        /// Given type "T", get its size.
+        /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
+        pub const get_size = gcc_jit_type_get_size;
+    } else struct {};
 };
 
 /// A gcc_jit_struct encapsulates a struct type, either one that we have
@@ -1525,12 +1535,6 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-
-    /// Given type "T", get its size.
-    /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
-    pub extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize;
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 21) struct {

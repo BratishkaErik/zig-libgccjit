@@ -523,7 +523,7 @@ pub const Type = opaque {
         }
 
         pub fn getSize(self: *Type) error{TypeIsNotIntegerOrFloat}!usize {
-            const c_ssize_t = c.gcc_jit_type_get_size(self.toC());
+            const c_ssize_t = c.gcc_jit_type.get_size(self.toC());
             if (c_ssize_t == -1) {
                 return error.TypeIsNotIntegerOrFloat;
             } else {

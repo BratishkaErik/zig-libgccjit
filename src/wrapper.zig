@@ -244,21 +244,21 @@ pub const Context = opaque {
     // ABI version 1
     pub usingnamespace if (options.abi_version >= 1) struct {
         pub fn addCommandLineOption(self: *Context, optname: [:0]const u8) void {
-            c.gcc_jit_context_add_command_line_option(self.toC(), optname.ptr);
+            c.gcc_jit_context.add_command_line_option(self.toC(), optname.ptr);
         }
     } else struct {};
 
     // ABI version 2
     pub usingnamespace if (options.abi_version >= 2) struct {
         pub fn setBoolAllowUnreachableBlocks(self: *Context, bool_value: bool) void {
-            c.gcc_jit_context_set_bool_allow_unreachable_blocks(self.toC(), @intFromBool(bool_value));
+            c.gcc_jit_context.set_bool_allow_unreachable_blocks(self.toC(), @intFromBool(bool_value));
         }
     } else struct {};
 
     // ABI version 3
     pub usingnamespace if (options.abi_version >= 3) struct {
         pub fn newCase(self: *Context, min_value: *Rvalue, max_value: *Rvalue, dest_block: *Block) error{NullCase}!*Case {
-            const c_case = c.gcc_jit_context_new_case(self.toC(), min_value.toC(), max_value.toC(), dest_block.toC());
+            const c_case = c.gcc_jit_context.new_case(self.toC(), min_value.toC(), max_value.toC(), dest_block.toC());
             return Case.fromC(c_case orelse return error.NullCase);
         }
     } else struct {};
@@ -266,18 +266,18 @@ pub const Context = opaque {
     // ABI version 4
     pub usingnamespace if (options.abi_version >= 4) struct {
         pub fn getTimer(self: *Context) error{NullTimer}!*Timer {
-            const c_timer = c.gcc_jit_context_get_timer(self.toC());
+            const c_timer = c.gcc_jit_context.get_timer(self.toC());
             return Timer.fromC(c_timer orelse return error.NullTimer);
         }
         pub fn setTimer(self: *Context, timer: *Timer) void {
-            c.gcc_jit_context_set_timer(self.toC(), timer.toC());
+            c.gcc_jit_context.set_timer(self.toC(), timer.toC());
         }
     } else struct {};
 
     // ABI version 5
     pub usingnamespace if (options.abi_version >= 5) struct {
         pub fn setBoolUseExternalDriver(self: *Context, bool_value: bool) void {
-            c.gcc_jit_context_set_bool_use_external_driver(self.toC(), @intFromBool(bool_value));
+            c.gcc_jit_context.set_bool_use_external_driver(self.toC(), @intFromBool(bool_value));
         }
     } else struct {};
 
@@ -285,7 +285,7 @@ pub const Context = opaque {
     pub usingnamespace if (options.abi_version >= 10) struct {
         pub fn newRvalueFromVector(self: *Context, loc: Location, vec_type: *Type, elements: []*Rvalue) *Rvalue {
             const c_elements_slice: []*Rvalue.corresponding_c_struct = @ptrCast(elements);
-            const c_rvalue = c.gcc_jit_context_new_rvalue_from_vector(self.toC(), loc.toC(), vec_type.toC(), c_elements_slice.len, c_elements_slice.ptr);
+            const c_rvalue = c.gcc_jit_context.new_rvalue_from_vector(self.toC(), loc.toC(), vec_type.toC(), c_elements_slice.len, c_elements_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};
@@ -293,7 +293,7 @@ pub const Context = opaque {
     // ABI version 11
     pub usingnamespace if (options.abi_version >= 11) struct {
         pub fn addDriverOption(self: *Context, optname: [:0]const u8) void {
-            c.gcc_jit_context_add_driver_option(self.toC(), optname.ptr);
+            c.gcc_jit_context.add_driver_option(self.toC(), optname.ptr);
         }
     } else struct {};
 
@@ -302,7 +302,7 @@ pub const Context = opaque {
         pub fn newBitfield(self: *Context, loc: Location, bitfield_type: *Type, width: c_int, name: [:0]const u8) *Field {
             std.debug.assert(width > 0);
 
-            const c_field = c.gcc_jit_context_new_bitfield(self.toC(), loc.toC(), bitfield_type.toC(), width, name.ptr);
+            const c_field = c.gcc_jit_context.new_bitfield(self.toC(), loc.toC(), bitfield_type.toC(), width, name.ptr);
             return Field.fromC(c_field orelse unreachable);
         }
     } else struct {};
@@ -310,7 +310,7 @@ pub const Context = opaque {
     // ABI version 15
     pub usingnamespace if (options.abi_version >= 15) struct {
         pub fn addTopLevelAsm(self: *Context, loc: Location, asm_statements: [:0]const u8) void {
-            c.gcc_jit_context_add_top_level_asm(self.toC(), loc.toC(), asm_statements.ptr);
+            c.gcc_jit_context.add_top_level_asm(self.toC(), loc.toC(), asm_statements.ptr);
         }
     } else struct {};
 
@@ -318,17 +318,17 @@ pub const Context = opaque {
     pub usingnamespace if (options.abi_version >= 19) struct {
         pub fn newArrayConstructor(self: *Context, loc: Location, array_type: *Type, values: []?*Rvalue) *Rvalue {
             const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
-            const c_rvalue = c.gcc_jit_context_new_array_constructor(self.toC(), loc.toC(), array_type.toC(), c_values_slice.len, c_values_slice.ptr);
+            const c_rvalue = c.gcc_jit_context.new_array_constructor(self.toC(), loc.toC(), array_type.toC(), c_values_slice.len, c_values_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
         pub fn newStructConstructor(self: *Context, loc: Location, struct_type: *Type, fields: []?*Field, values: []?*Rvalue) *Rvalue {
             const c_fields_slice: []?*Field.corresponding_c_struct = @ptrCast(fields);
             const c_values_slice: []?*Rvalue.corresponding_c_struct = @ptrCast(values);
-            const c_rvalue = c.gcc_jit_context_new_struct_constructor(self.toC(), loc.toC(), struct_type.toC(), c_values_slice.len, c_fields_slice.ptr, c_values_slice.ptr);
+            const c_rvalue = c.gcc_jit_context.new_struct_constructor(self.toC(), loc.toC(), struct_type.toC(), c_values_slice.len, c_fields_slice.ptr, c_values_slice.ptr);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
         pub fn newUnionConstructor(self: *Context, loc: Location, union_type: *Type, field: ?*Field, value: ?*Rvalue) *Rvalue {
-            const c_rvalue = c.gcc_jit_context_new_union_constructor(self.toC(), loc.toC(), union_type.toC(), if (field) |f| f.toC() else null, if (value) |v| v.toC() else null);
+            const c_rvalue = c.gcc_jit_context.new_union_constructor(self.toC(), loc.toC(), union_type.toC(), if (field) |f| f.toC() else null, if (value) |v| v.toC() else null);
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};
@@ -336,7 +336,7 @@ pub const Context = opaque {
     // ABI version 21
     pub usingnamespace if (options.abi_version >= 21) struct {
         pub fn newBitcast(self: *Context, loc: Location, rvalue: *Rvalue, cast_type: *Type) *Rvalue {
-            const c_rvalue = c.gcc_jit_context_new_bitcast(self.toC(), loc.toC(), rvalue.toC(), cast_type.toC());
+            const c_rvalue = c.gcc_jit_context.new_bitcast(self.toC(), loc.toC(), rvalue.toC(), cast_type.toC());
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};
@@ -344,7 +344,7 @@ pub const Context = opaque {
     // ABI version 23
     pub usingnamespace if (options.abi_version >= 23) struct {
         pub fn setBoolPrintErrorsToStderr(self: *Context, enabled: bool) void {
-            c.gcc_jit_context_set_bool_print_errors_to_stderr(self.toC(), @intFromBool(enabled));
+            c.gcc_jit_context.set_bool_print_errors_to_stderr(self.toC(), @intFromBool(enabled));
         }
     } else struct {};
 };
@@ -463,7 +463,7 @@ pub const Type = opaque {
         pub fn getAligned(self: *Type, alignment_in_bytes: usize) *Type {
             std.debug.assert(std.math.isPowerOfTwo(alignment_in_bytes));
 
-            const c_type = c.gcc_jit_type_get_aligned(self.toC(), alignment_in_bytes);
+            const c_type = c.gcc_jit_type.get_aligned(self.toC(), alignment_in_bytes);
             return Type.fromC(c_type orelse unreachable);
         }
     } else struct {};
@@ -473,7 +473,7 @@ pub const Type = opaque {
         pub fn getVector(self: *Type, num_units: usize) *Type {
             std.debug.assert(std.math.isPowerOfTwo(num_units));
 
-            const c_type = c.gcc_jit_type_get_vector(self.toC(), num_units);
+            const c_type = c.gcc_jit_type.get_vector(self.toC(), num_units);
             return Type.fromC(c_type orelse unreachable);
         }
     } else struct {};
@@ -481,36 +481,36 @@ pub const Type = opaque {
     // ABI version 16
     pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn dyncastArray(self: *Type) error{TypeIsNotArray}!*Type {
-            const c_type = c.gcc_jit_type_dyncast_array(self.toC());
+            const c_type = c.gcc_jit_type.dyncast_array(self.toC());
             return Type.fromC(c_type orelse return error.TypeIsNotArray);
         }
         pub fn isBool(self: *Type) bool {
-            const c_bool = c.gcc_jit_type_is_bool(self.toC());
+            const c_bool = c.gcc_jit_type.is_bool(self.toC());
             return c_bool != 0;
         }
         pub fn isIntegral(self: *Type) bool {
-            const c_bool = c.gcc_jit_type_is_integral(self.toC());
+            const c_bool = c.gcc_jit_type.is_integral(self.toC());
             return c_bool != 0;
         }
         pub fn isPointer(self: *Type) error{TypeIsNotPointer}!*Type {
-            const c_type = c.gcc_jit_type_is_pointer(self.toC());
+            const c_type = c.gcc_jit_type.is_pointer(self.toC());
             return Type.fromC(c_type orelse return error.TypeIsNotPointer);
         }
         pub fn isStruct(self: *Type) error{TypeIsNotStruct}!*Struct {
-            const c_struct = c.gcc_jit_type_is_struct(self.toC());
+            const c_struct = c.gcc_jit_type.is_struct(self.toC());
             return Struct.fromC(c_struct orelse return error.TypeIsNotStruct);
         }
         pub fn dyncastVector(self: *Type) error{TypeIsNotVector}!*VectorType {
-            const c_vector_type = c.gcc_jit_type_dyncast_vector(self.toC());
+            const c_vector_type = c.gcc_jit_type.dyncast_vector(self.toC());
             return VectorType.fromC(c_vector_type orelse return error.TypeIsNotVector);
         }
         pub fn unqualified(self: *Type) *Type {
-            const c_type = c.gcc_jit_type_unqualified(self.toC());
+            const c_type = c.gcc_jit_type.unqualified(self.toC());
             return Type.fromC(c_type orelse unreachable);
         }
 
         pub fn dyncastFunctionPtrType(self: *Type) error{TypeIsNotFunction}!*FunctionType {
-            const c_function_type = c.gcc_jit_type_dyncast_function_ptr_type(self.toC());
+            const c_function_type = c.gcc_jit_type.dyncast_function_ptr_type(self.toC());
             return FunctionType.fromC(c_function_type orelse return error.TypeIsNotFunction);
         }
     } else struct {};
@@ -523,7 +523,7 @@ pub const Type = opaque {
         }
 
         pub fn getSize(self: *Type) error{TypeIsNotIntegerOrFloat}!usize {
-            const c_ssize_t = c.gcc_jit_type_get_size(self.toC());
+            const c_ssize_t = c.gcc_jit_type.get_size(self.toC());
             if (c_ssize_t == -1) {
                 return error.TypeIsNotIntegerOrFloat;
             } else {
@@ -561,11 +561,11 @@ pub const Struct = opaque {
     // ABI version 16
     pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn getField(self: *Struct, index: usize) *Field {
-            const c_field = c.gcc_jit_struct_get_field(self.toC(), index);
+            const c_field = c.gcc_jit_struct.get_field(self.toC(), index);
             return Field.fromC(c_field orelse unreachable);
         }
         pub fn getFieldCount(self: *Struct) usize {
-            return c.gcc_jit_struct_get_field_count(self.toC());
+            return c.gcc_jit_struct.get_field_count(self.toC());
         }
     } else struct {};
 };
@@ -633,7 +633,7 @@ pub const Function = opaque {
     // ABI version 9
     pub usingnamespace if (options.abi_version >= 9) struct {
         pub fn getVector(self: *Function, loc: Location) error{NullRvalue}!*Rvalue {
-            const c_rvalue = c.gcc_jit_function_get_address(self.toC(), loc.toC());
+            const c_rvalue = c.gcc_jit_function.get_address(self.toC(), loc.toC());
             return Rvalue.fromC(c_rvalue orelse return error.NullRvalue);
         }
     } else struct {};
@@ -641,11 +641,11 @@ pub const Function = opaque {
     // ABI version 16
     pub usingnamespace if (options.abi_version >= 16) struct {
         pub fn getReturnType(self: *Function) *Type {
-            const c_type = c.gcc_jit_function_get_return_type(self.toC());
+            const c_type = c.gcc_jit_function.get_return_type(self.toC());
             return Type.fromC(c_type orelse unreachable);
         }
         pub fn getParamCount(self: *Function) usize {
-            return c.gcc_jit_function_get_param_count(self.toC());
+            return c.gcc_jit_function.get_param_count(self.toC());
         }
     } else struct {};
 };
@@ -706,21 +706,21 @@ pub const Block = opaque {
 
             const c_cases_slice: []*Case.corresponding_c_struct = @ptrCast(cases);
 
-            c.gcc_jit_block_end_with_switch(self.toC(), loc.toC(), expr.toC(), default_block.toC(), @intCast(c_cases_slice.len), c_cases_slice.ptr);
+            c.gcc_jit_block.end_with_switch(self.toC(), loc.toC(), expr.toC(), default_block.toC(), @intCast(c_cases_slice.len), c_cases_slice.ptr);
         }
     } else struct {};
 
     // ABI version 15
     pub usingnamespace if (options.abi_version >= 15) struct {
         pub fn addExtendedAsm(self: *Block, loc: Location, asm_template: [:0]const u8) error{NullExtendedAsm}!*ExtendedAsm {
-            const c_extended_asm = c.gcc_jit_block_add_extended_asm(self.toC(), loc.toC(), asm_template.ptr);
+            const c_extended_asm = c.gcc_jit_block.add_extended_asm(self.toC(), loc.toC(), asm_template.ptr);
             return ExtendedAsm.fromC(c_extended_asm orelse return error.NullExtendedAsm);
         }
         pub fn endWithExtendedAsmGoto(self: *Block, loc: Location, asm_template: [:0]const u8, goto_blocks: []*Block, FallthroughBlock: union(enum) { fallthrough_block: *Block, no_fallthrough_block: void }) *ExtendedAsm {
             std.debug.assert(goto_blocks.len < std.math.maxInt(c_int));
 
             const c_goto_blocks_slice: []*Block.corresponding_c_struct = @ptrCast(goto_blocks);
-            const c_extended_asm = c.gcc_jit_block_end_with_extended_asm_goto(self.toC(), loc.toC(), asm_template.ptr, @intCast(c_goto_blocks_slice.len), c_goto_blocks_slice.ptr, if (FallthroughBlock == .fallthrough_block) FallthroughBlock.fallthrough_block.toC() else null);
+            const c_extended_asm = c.gcc_jit_block.end_with_extended_asm_goto(self.toC(), loc.toC(), asm_template.ptr, @intCast(c_goto_blocks_slice.len), c_goto_blocks_slice.ptr, if (FallthroughBlock == .fallthrough_block) FallthroughBlock.fallthrough_block.toC() else null);
             return ExtendedAsm.fromC(c_extended_asm orelse unreachable);
         }
     } else struct {};
@@ -769,7 +769,7 @@ pub const Rvalue = opaque {
     // ABI version 6
     pub usingnamespace if (options.abi_version >= 6) struct {
         pub fn setBoolRequireTailCall(self: *Rvalue, require_tail_call: bool) void {
-            c.gcc_jit_rvalue_set_bool_require_tail_call(self.toC(), @intFromBool(require_tail_call));
+            c.gcc_jit_rvalue.set_bool_require_tail_call(self.toC(), @intFromBool(require_tail_call));
         }
     } else struct {};
 };
@@ -813,7 +813,7 @@ pub const Lvalue = opaque {
     // ABI version 22
     pub usingnamespace if (options.abi_version >= 22) struct {
         pub fn setRegisterName(self: *Lvalue, reg_name: [:0]const u8) void {
-            c.gcc_jit_lvalue_set_register_name(self.toC(), reg_name.ptr);
+            c.gcc_jit_lvalue.set_register_name(self.toC(), reg_name.ptr);
         }
     } else struct {};
 
@@ -821,10 +821,10 @@ pub const Lvalue = opaque {
     pub usingnamespace if (options.abi_version >= 24) struct {
         pub fn setAlignment(self: *Lvalue, bytes: c_uint) void {
             std.debug.assert(std.math.isPowerOfTwo(bytes));
-            c.gcc_jit_lvalue_set_alignment(self.toC(), bytes);
+            c.gcc_jit_lvalue.set_alignment(self.toC(), bytes);
         }
         pub fn getAlignment(self: *Lvalue) c_uint {
-            return c.gcc_jit_lvalue_get_alignment(self.toC());
+            return c.gcc_jit_lvalue.get_alignment(self.toC());
         }
     } else struct {};
 };
@@ -861,14 +861,14 @@ pub const GlobalLvalue = opaque {
     // ABI version 17
     pub usingnamespace if (options.abi_version >= 17) struct {
         pub fn setThreadLocalStorageModel(self: *GlobalLvalue, model: ThreadLocalStorageModel) void {
-            c.gcc_jit_lvalue_set_tls_model(self.toC(), @intFromEnum(model));
+            c.gcc_jit_lvalue.set_tls_model(self.toC(), @intFromEnum(model));
         }
     } else struct {};
 
     // ABI version 18
     pub usingnamespace if (options.abi_version >= 18) struct {
         pub fn setLinkSection(self: *GlobalLvalue, section_name: [:0]const u8) void {
-            c.gcc_jit_lvalue_set_link_section(self.toC(), section_name.ptr);
+            c.gcc_jit_lvalue.set_link_section(self.toC(), section_name.ptr);
         }
     } else struct {};
 

@@ -354,18 +354,23 @@ pub const gcc_jit_location = opaque {
     pub const as_object = gcc_jit_location_as_object;
 };
 
-pub usingnamespace gcc_jit_type;
 /// A gcc_jit_type encapsulates a type e.g. "int" or a "struct foo*".
 pub const gcc_jit_type = opaque {
+    extern fn gcc_jit_type_as_object(@"type": *gcc_jit_type) ?*gcc_jit_object;
+
+    extern fn gcc_jit_type_get_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    extern fn gcc_jit_type_get_const(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    extern fn gcc_jit_type_get_volatile(@"type": *gcc_jit_type) ?*gcc_jit_type;
+
     /// Upcasting from type to object.
-    pub extern fn gcc_jit_type_as_object(@"type": *gcc_jit_type) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_type_as_object;
 
     /// Given type "T", get type "T*".
-    pub extern fn gcc_jit_type_get_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    pub const get_pointer = gcc_jit_type_get_pointer;
     /// Given type "T", get type "const T".
-    pub extern fn gcc_jit_type_get_const(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    pub const get_const = gcc_jit_type_get_const;
     /// Given type "T", get type "volatile T".
-    pub extern fn gcc_jit_type_get_volatile(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    pub const get_volatile = gcc_jit_type_get_volatile;
 };
 
 pub usingnamespace gcc_jit_struct;

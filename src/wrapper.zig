@@ -440,21 +440,21 @@ pub const Type = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Type) *Object {
-        const c_object = c.gcc_jit_type_as_object(self.toC());
+        const c_object = c.gcc_jit_type.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
 
     // 2
     pub fn getPointer(self: *Type) *Type {
-        const c_type = c.gcc_jit_type_get_pointer(self.toC());
+        const c_type = c.gcc_jit_type.get_pointer(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getConst(self: *Type) *Type {
-        const c_type = c.gcc_jit_type_get_const(self.toC());
+        const c_type = c.gcc_jit_type.get_const(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getVolatile(self: *Type) *Type {
-        const c_type = c.gcc_jit_type_get_volatile(self.toC());
+        const c_type = c.gcc_jit_type.get_volatile(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
 

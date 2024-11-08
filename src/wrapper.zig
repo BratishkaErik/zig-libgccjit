@@ -473,7 +473,7 @@ pub const Type = opaque {
         pub fn getVector(self: *Type, num_units: usize) *Type {
             std.debug.assert(std.math.isPowerOfTwo(num_units));
 
-            const c_type = c.gcc_jit_type_get_vector(self.toC(), num_units);
+            const c_type = c.gcc_jit_type.get_vector(self.toC(), num_units);
             return Type.fromC(c_type orelse unreachable);
         }
     } else struct {};

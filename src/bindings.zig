@@ -467,6 +467,21 @@ pub const gcc_jit_type = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
         pub const get_aligned = gcc_jit_type_get_aligned;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 8) struct {
+        extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type;
+
+        /// Given type "T", get type:
+        ///
+        ///   T  __attribute__ ((vector_size (sizeof(T) * num_units))
+        ///
+        /// T must be integral/floating point; num_units must be a power of two.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
+        pub const get_vector = gcc_jit_type_get_vector;
+    } else struct {};
 };
 
 /// A gcc_jit_struct encapsulates a struct type, either one that we have
@@ -1135,19 +1150,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 8) struct {
-    /// Given type "T", get type:
-    ///
-    ///   T  __attribute__ ((vector_size (sizeof(T) * num_units))
-    ///
-    /// T must be integral/floating point; num_units must be a power of two.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
-    pub extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 9) struct {
     /// Get the address of a function as an rvalue, of function pointer

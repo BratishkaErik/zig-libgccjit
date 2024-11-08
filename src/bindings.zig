@@ -9,7 +9,6 @@
 const std = @import("std");
 const options = @import("options");
 
-pub usingnamespace gcc_jit_context;
 /// A gcc_jit_context encapsulates the state of a compilation.
 /// You can set up options on it, and add types, functions and code, using
 /// the API below.
@@ -27,36 +26,96 @@ pub usingnamespace gcc_jit_context;
 /// context; any in-memory results created from it are still usable, and
 /// should be cleaned up via gcc_jit_result_release.
 pub const gcc_jit_context = opaque {
+    extern fn gcc_jit_context_acquire() ?*gcc_jit_context;
+    extern fn gcc_jit_context_release(ctxt: *gcc_jit_context) void;
+
+    extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_str_option, value: ?[*:0]const u8) void;
+    extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_int_option, value: c_int) void;
+    extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
+
+    extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
+
+    extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: enum_gcc_jit_output_kind, output_path: [*:0]const u8) void;
+    extern fn gcc_jit_context_dump_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8, update_locations: c_int) void;
+
+    extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*std.c.FILE, flags: c_int, verbosity: c_int) void;
+    extern fn gcc_jit_context_get_first_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
+    extern fn gcc_jit_context_get_last_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
+
+    extern fn gcc_jit_context_new_location(ctxt: *gcc_jit_context, filename: [*:0]const u8, line: c_int, column: c_int) ?*gcc_jit_location;
+
+    extern fn gcc_jit_context_get_type(ctxt: *gcc_jit_context, @"type": enum_gcc_jit_types) ?*gcc_jit_type;
+    extern fn gcc_jit_context_get_int_type(ctxt: ?*gcc_jit_context, num_bytes: c_int, is_signed: c_int) ?*gcc_jit_type;
+
+    extern fn gcc_jit_context_new_array_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, element_type: *gcc_jit_type, num_elements: c_int) ?*gcc_jit_type;
+    extern fn gcc_jit_context_new_field(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_field;
+
+    extern fn gcc_jit_context_new_struct_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_struct;
+    extern fn gcc_jit_context_new_opaque_struct(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8) ?*gcc_jit_struct;
+
+    extern fn gcc_jit_context_new_union_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_type;
+    extern fn gcc_jit_context_new_function_ptr_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, return_type: *gcc_jit_type, num_params: c_int, param_types: [*]*gcc_jit_type, is_variadic: c_int) ?*gcc_jit_type;
+    extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_param;
+
+    extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_function_kind, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
+    extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;
+
+    extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
+
+    extern fn gcc_jit_context_new_rvalue_from_int(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_int) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_rvalue_from_long(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_long) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_zero(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_one(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_rvalue_from_double(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: f64) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_rvalue_from_ptr(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type, value: ?*anyopaque) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_null(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_string_literal(ctxt: *gcc_jit_context, value: [*:0]const u8) ?*gcc_jit_rvalue;
+
+    extern fn gcc_jit_context_new_unary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_unary_op, result_type: *gcc_jit_type, rvalue: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+
+    extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_binary_op, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+
+    extern fn gcc_jit_context_new_comparison(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_comparison, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_call(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, func: *gcc_jit_function, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_call_through_ptr(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, fn_ptr: *gcc_jit_rvalue, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_cast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
+
+    extern fn gcc_jit_context_new_array_access(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, ptr: *gcc_jit_rvalue, index: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
+
+    extern fn gcc_jit_context_new_child_context(parent_ctxt: *gcc_jit_context) ?*gcc_jit_context;
+    extern fn gcc_jit_context_dump_reproducer_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8) void;
+    extern fn gcc_jit_context_enable_dump(ctxt: *gcc_jit_context, dumpname: [*:0]const u8, out_ptr: *[*:0]u8) void;
+
     /// Acquire a JIT-compilation context.
-    pub extern fn gcc_jit_context_acquire() ?*gcc_jit_context;
+    pub const acquire = gcc_jit_context_acquire;
     /// Release the context.  After this call, it's no longer valid to use
     /// the ctxt.
-    pub extern fn gcc_jit_context_release(ctxt: *gcc_jit_context) void;
+    pub const release = gcc_jit_context_release;
 
     /// Set a string option on the given context.
     ///
     /// The context takes a copy of the string, so the
     /// (const char *) buffer is not needed anymore after the call
     /// returns.
-    pub extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_str_option, value: ?[*:0]const u8) void;
+    pub const set_str_option = gcc_jit_context_set_str_option;
     /// Set an int option on the given context.
-    pub extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_int_option, value: c_int) void;
+    pub const set_int_option = gcc_jit_context_set_int_option;
     /// Set a boolean option on the given context.
     ///
     /// Zero is "false" (the default), non-zero is "true".
-    pub extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
+    pub const set_bool_option = gcc_jit_context_set_bool_option;
 
     /// Compile the context to in-memory machine code.
     ///
     /// This can be called more that once on a given context,
     /// although any errors that occur will block further compilation.
-    pub extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
+    pub const compile = gcc_jit_context_compile;
 
     /// Compile the context to a file of the given kind.
     ///
     /// This can be called more that once on a given context,
     /// although any errors that occur will block further compilation.
-    pub extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: enum_gcc_jit_output_kind, output_path: [*:0]const u8) void;
+    pub const compile_to_file = gcc_jit_context_compile_to_file;
     /// To help with debugging: dump a C-like representation to the given path,
     /// describing what's been set up on the context.
     ///
@@ -65,7 +124,7 @@ pub const gcc_jit_context = opaque {
     /// were a source file.  This may be of use in conjunction with
     /// GCC_JIT_BOOL_OPTION_DEBUGINFO to allow stepping through the code in a
     /// debugger.
-    pub extern fn gcc_jit_context_dump_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8, update_locations: c_int) void;
+    pub const dump_to_file = gcc_jit_context_dump_to_file;
 
     /// To help with debugging; enable ongoing logging of the context's
     /// activity to the given FILE *.
@@ -74,7 +133,7 @@ pub const gcc_jit_context = opaque {
     ///
     /// Params "flags" and "verbosity" are reserved for future use, and
     /// must both be 0 for now.
-    pub extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*std.c.FILE, flags: c_int, verbosity: c_int) void;
+    pub const set_logfile = gcc_jit_context_set_logfile;
     /// To be called after any API call, this gives the first error message
     /// that occurred on the context.
     ///
@@ -82,7 +141,7 @@ pub const gcc_jit_context = opaque {
     /// context.
     ///
     /// If no errors occurred, this will be NULL.
-    pub extern fn gcc_jit_context_get_first_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
+    pub const get_first_error = gcc_jit_context_get_first_error;
     /// To be called after any API call, this gives the last error message
     /// that occurred on the context.
     ///
@@ -90,81 +149,81 @@ pub const gcc_jit_context = opaque {
     ///
     /// If non-NULL, the returned string is only guaranteed to be valid until
     /// the next call to libgccjit relating to this context.
-    pub extern fn gcc_jit_context_get_last_error(ctxt: *gcc_jit_context) ?[*:0]const u8;
+    pub const get_last_error = gcc_jit_context_get_last_error;
 
     /// Creating source code locations for use by the debugger.
     /// Line and column numbers are 1-based.
-    pub extern fn gcc_jit_context_new_location(ctxt: *gcc_jit_context, filename: [*:0]const u8, line: c_int, column: c_int) ?*gcc_jit_location;
+    pub const new_location = gcc_jit_context_new_location;
 
     /// TODO
-    pub extern fn gcc_jit_context_get_type(ctxt: *gcc_jit_context, type_: enum_gcc_jit_types) ?*gcc_jit_type;
+    pub const get_type = gcc_jit_context_get_type;
     /// Get the integer type of the given size and signedness. TODO num_bytes should be positive
-    pub extern fn gcc_jit_context_get_int_type(ctxt: ?*gcc_jit_context, num_bytes: c_int, is_signed: c_int) ?*gcc_jit_type;
+    pub const get_int_type = gcc_jit_context_get_int_type;
 
     /// Given type "T", get type "T[N]" (for a constant N). TODO elements not void, num_elements should be positive
-    pub extern fn gcc_jit_context_new_array_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, element_type: *gcc_jit_type, num_elements: c_int) ?*gcc_jit_type;
+    pub const new_array_type = gcc_jit_context_new_array_type;
     /// Create a field, for use within a struct or union. TODO type not void
-    pub extern fn gcc_jit_context_new_field(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_field;
+    pub const new_field = gcc_jit_context_new_field;
 
     /// Create a struct type from an array of fields. TODO maybe fields constant
-    pub extern fn gcc_jit_context_new_struct_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_struct;
+    pub const new_struct_type = gcc_jit_context_new_struct_type;
     /// Create an opaque struct type.
-    pub extern fn gcc_jit_context_new_opaque_struct(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8) ?*gcc_jit_struct;
+    pub const new_opaque_struct = gcc_jit_context_new_opaque_struct;
 
     /// Unions work similarly to structs.
-    pub extern fn gcc_jit_context_new_union_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, name: [*:0]const u8, num_fields: c_int, fields: [*]*gcc_jit_field) ?*gcc_jit_type;
+    pub const new_union_type = gcc_jit_context_new_union_type;
     /// TODO type not void
-    pub extern fn gcc_jit_context_new_function_ptr_type(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, return_type: *gcc_jit_type, num_params: c_int, param_types: [*]*gcc_jit_type, is_variadic: c_int) ?*gcc_jit_type;
+    pub const new_function_ptr_type = gcc_jit_context_new_function_ptr_type;
     /// Create a function param. TODO type not void
-    pub extern fn gcc_jit_context_new_param(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_param;
+    pub const new_param = gcc_jit_context_new_param;
 
     /// Create a function.
-    pub extern fn gcc_jit_context_new_function(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_function_kind, return_type: *gcc_jit_type, name: [*:0]const u8, num_params: c_int, params: [*]*gcc_jit_param, is_variadic: c_int) ?*gcc_jit_function; // param not void
+    pub const new_function = gcc_jit_context_new_function;
     /// Create a reference to a builtin function (sometimes called
     /// intrinsic functions).
-    pub extern fn gcc_jit_context_get_builtin_function(ctxt: *gcc_jit_context, name: [*:0]const u8) ?*gcc_jit_function;
+    pub const get_builtin_function = gcc_jit_context_get_builtin_function;
 
     /// TODO "type" not void
-    pub extern fn gcc_jit_context_new_global(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, kind: enum_gcc_jit_global_kind, @"type": *gcc_jit_type, name: [*:0]const u8) ?*gcc_jit_lvalue;
+    pub const new_global = gcc_jit_context_new_global;
 
     /// TODO
-    pub extern fn gcc_jit_context_new_rvalue_from_int(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_int) ?*gcc_jit_rvalue;
+    pub const new_rvalue_from_int = gcc_jit_context_new_rvalue_from_int;
     /// TODO
-    pub extern fn gcc_jit_context_new_rvalue_from_long(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: c_long) ?*gcc_jit_rvalue;
+    pub const new_rvalue_from_long = gcc_jit_context_new_rvalue_from_long;
     /// TODO should be numeric type
-    pub extern fn gcc_jit_context_zero(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    pub const zero = gcc_jit_context_zero;
     /// TODO should be numeric type
-    pub extern fn gcc_jit_context_one(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    pub const one = gcc_jit_context_one;
     /// TODO
-    pub extern fn gcc_jit_context_new_rvalue_from_double(ctxt: *gcc_jit_context, numeric_type: *gcc_jit_type, value: f64) ?*gcc_jit_rvalue;
+    pub const new_rvalue_from_double = gcc_jit_context_new_rvalue_from_double;
     /// TODO
-    pub extern fn gcc_jit_context_new_rvalue_from_ptr(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type, value: ?*anyopaque) ?*gcc_jit_rvalue;
+    pub const new_rvalue_from_ptr = gcc_jit_context_new_rvalue_from_ptr;
     /// TODO
-    pub extern fn gcc_jit_context_null(ctxt: *gcc_jit_context, pointer_type: *gcc_jit_type) ?*gcc_jit_rvalue;
+    pub const @"null" = gcc_jit_context_null;
     /// TODO
-    pub extern fn gcc_jit_context_new_string_literal(ctxt: *gcc_jit_context, value: [*:0]const u8) ?*gcc_jit_rvalue;
+    pub const new_string_literal = gcc_jit_context_new_string_literal;
 
     /// TODO
-    pub extern fn gcc_jit_context_new_unary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_unary_op, result_type: *gcc_jit_type, rvalue: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    pub const new_unary_op = gcc_jit_context_new_unary_op;
 
     /// TODO
-    pub extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_binary_op, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    pub const new_binary_op = gcc_jit_context_new_binary_op;
 
     /// TODO
-    pub extern fn gcc_jit_context_new_comparison(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_comparison, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    pub const new_comparison = gcc_jit_context_new_comparison;
     /// Call of a specific function.
-    pub extern fn gcc_jit_context_new_call(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, func: *gcc_jit_function, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    pub const new_call = gcc_jit_context_new_call;
     /// Call through a function pointer.
-    pub extern fn gcc_jit_context_new_call_through_ptr(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, fn_ptr: *gcc_jit_rvalue, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    pub const new_call_through_ptr = gcc_jit_context_new_call_through_ptr;
     /// Type-coercion.
     ///
     /// Currently only a limited set of conversions are possible:
     ///   int <-> float
     ///   int <-> bool
-    pub extern fn gcc_jit_context_new_cast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
+    pub const new_cast = gcc_jit_context_new_cast;
 
     /// TODO
-    pub extern fn gcc_jit_context_new_array_access(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, ptr: *gcc_jit_rvalue, index: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
+    pub const new_array_access = gcc_jit_context_new_array_access;
 
     /// Given an existing JIT context, create a child context.
     ///
@@ -192,7 +251,7 @@ pub const gcc_jit_context = opaque {
     /// Contexts can be arbitrarily nested, provided the above rules are
     /// followed, but it's probably not worth going above 2 or 3 levels, and
     /// there will likely be a performance hit for such nesting.
-    pub extern fn gcc_jit_context_new_child_context(parent_ctxt: *gcc_jit_context) ?*gcc_jit_context;
+    pub const new_child_context = gcc_jit_context_new_child_context;
     /// Write C source code into "path" that can be compiled into a
     /// self-contained executable (i.e. with libgccjit as the only dependency).
     /// The generated code will attempt to replay the API calls that have been
@@ -206,7 +265,7 @@ pub const gcc_jit_context = opaque {
     /// compiling the generated file (since the result of each API call is
     /// assigned to a unique variable within the generated C source, and not
     /// all are necessarily then used).
-    pub extern fn gcc_jit_context_dump_reproducer_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8) void;
+    pub const dump_reproducer_to_file = gcc_jit_context_dump_reproducer_to_file;
     /// Enable the dumping of a specific set of internal state from the
     /// compilation, capturing the result in-memory as a buffer.
     ///
@@ -232,7 +291,7 @@ pub const gcc_jit_context = opaque {
     /// of the dumps are subject to change.
     ///
     /// It exists primarily for writing the library's own test suite.
-    pub extern fn gcc_jit_context_enable_dump(ctxt: *gcc_jit_context, dumpname: [*:0]const u8, out_ptr: *[*:0]u8) void;
+    pub const enable_dump = gcc_jit_context_enable_dump;
 };
 
 pub usingnamespace gcc_jit_result;

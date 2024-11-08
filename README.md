@@ -59,8 +59,8 @@ exe.root_module.addImport("gccjit_raw", mod_gccjit_raw_bindings);
 
 In your program:
 ```zig
-const gccjit_raw = @import("gccjit_raw");
-_ = gccjit.gcc_jit_context_acquire();
+const c = @import("gccjit_raw");
+_ = c.gcc_jit_context.acquire();
 ```
 
 ## Configuring dependency

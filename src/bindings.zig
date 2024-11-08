@@ -75,7 +75,7 @@ pub const gcc_jit_context = opaque {
 
     extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: gcc_jit_binary_op.Type, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
-    extern fn gcc_jit_context_new_comparison(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_comparison, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_comparison(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: gcc_jit_comparison.Type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
     extern fn gcc_jit_context_new_call(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, func: *gcc_jit_function, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
     extern fn gcc_jit_context_new_call_through_ptr(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, fn_ptr: *gcc_jit_rvalue, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
     extern fn gcc_jit_context_new_cast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
@@ -914,19 +914,22 @@ pub const gcc_jit_binary_op = struct {
 
 /// (Comparisons are treated as separate from "binary_op" to save
 /// you having to specify the result_type).
-pub const enum_gcc_jit_comparison = c_uint;
-/// (EXPR_A) == (EXPR_B).
-pub const GCC_JIT_COMPARISON_EQ: enum_gcc_jit_comparison = 0;
-/// (EXPR_A) != (EXPR_B).
-pub const GCC_JIT_COMPARISON_NE: enum_gcc_jit_comparison = 1;
-/// (EXPR_A) < (EXPR_B).
-pub const GCC_JIT_COMPARISON_LT: enum_gcc_jit_comparison = 2;
-/// (EXPR_A) <=(EXPR_B).
-pub const GCC_JIT_COMPARISON_LE: enum_gcc_jit_comparison = 3;
-/// (EXPR_A) > (EXPR_B).
-pub const GCC_JIT_COMPARISON_GT: enum_gcc_jit_comparison = 4;
-/// (EXPR_A) >= (EXPR_B).
-pub const GCC_JIT_COMPARISON_GE: enum_gcc_jit_comparison = 5;
+pub const gcc_jit_comparison = struct {
+    pub const Type = c_uint;
+
+    /// (EXPR_A) == (EXPR_B).
+    pub const EQ: Type = 0;
+    /// (EXPR_A) != (EXPR_B).
+    pub const NE: Type = 1;
+    /// (EXPR_A) < (EXPR_B).
+    pub const LT: Type = 2;
+    /// (EXPR_A) <=(EXPR_B).
+    pub const LE: Type = 3;
+    /// (EXPR_A) > (EXPR_B).
+    pub const GT: Type = 4;
+    /// (EXPR_A) >= (EXPR_B).
+    pub const GE: Type = 5;
+};
 
 // ABI versions
 

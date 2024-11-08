@@ -1194,13 +1194,13 @@ pub const BinaryOp = enum(c.gcc_jit_binary_op.Type) {
     right_shift = c.gcc_jit_binary_op.RSHIFT,
 };
 
-pub const Comparison = enum(c.enum_gcc_jit_comparison) {
-    equals = c.GCC_JIT_COMPARISON_EQ,
-    not_equals = c.GCC_JIT_COMPARISON_NE,
-    less_than = c.GCC_JIT_COMPARISON_LT,
-    less_than_or_equals = c.GCC_JIT_COMPARISON_LE,
-    greater_than = c.GCC_JIT_COMPARISON_GT,
-    greater_than_or_equals = c.GCC_JIT_COMPARISON_GE,
+pub const Comparison = enum(c.gcc_jit_comparison.Type) {
+    equals = c.gcc_jit_comparison.EQ,
+    not_equals = c.gcc_jit_comparison.NE,
+    less_than = c.gcc_jit_comparison.LT,
+    less_than_or_equals = c.gcc_jit_comparison.LE,
+    greater_than = c.gcc_jit_comparison.GT,
+    greater_than_or_equals = c.gcc_jit_comparison.GE,
 };
 
 test {

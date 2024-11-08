@@ -821,10 +821,10 @@ pub const Lvalue = opaque {
     pub usingnamespace if (options.abi_version >= 24) struct {
         pub fn setAlignment(self: *Lvalue, bytes: c_uint) void {
             std.debug.assert(std.math.isPowerOfTwo(bytes));
-            c.gcc_jit_lvalue_set_alignment(self.toC(), bytes);
+            c.gcc_jit_lvalue.set_alignment(self.toC(), bytes);
         }
         pub fn getAlignment(self: *Lvalue) c_uint {
-            return c.gcc_jit_lvalue_get_alignment(self.toC());
+            return c.gcc_jit_lvalue.get_alignment(self.toC());
         }
     } else struct {};
 };

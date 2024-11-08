@@ -1057,6 +1057,25 @@ pub const gcc_jit_lvalue = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name
         pub const set_register_name = gcc_jit_lvalue_set_register_name;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 24) struct {
+        extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void;
+        extern fn gcc_jit_lvalue_get_alignment(lvalue: *gcc_jit_lvalue) c_uint;
+
+        /// Set the alignment of a variable.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
+        /// TODO bytes should be power of 2
+        pub const set_alignment = gcc_jit_lvalue_set_alignment;
+        /// Get the alignment of a variable.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
+        pub const get_alignment = gcc_jit_lvalue_get_alignment;
+    } else struct {};
 };
 
 /// A gcc_jit_param is a function parameter, used when creating a
@@ -1465,8 +1484,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
     pub const print = gcc_jit_timer_print;
 } else opaque {};
 
-// ABI versions
-
 pub usingnamespace if (options.abi_version >= 13) struct {
     pub extern fn gcc_jit_version_major() c_int;
     pub extern fn gcc_jit_version_minor() c_int;
@@ -1571,20 +1588,4 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-} else struct {};
-
-pub usingnamespace if (options.abi_version >= 24) struct {
-    /// Set the alignment of a variable.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
-    /// TODO bytes should be power of 2
-    pub extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void;
-    /// Get the alignment of a variable.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
-    pub extern fn gcc_jit_lvalue_get_alignment(lvalue: *gcc_jit_lvalue) c_uint;
 } else struct {};

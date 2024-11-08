@@ -789,24 +789,24 @@ pub const Lvalue = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Lvalue) *Object {
-        const c_object = c.gcc_jit_lvalue_as_object(self.toC());
+        const c_object = c.gcc_jit_lvalue.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn asRvalue(self: *Lvalue) *Rvalue {
-        const c_rvalue = c.gcc_jit_lvalue_as_rvalue(self.toC());
+        const c_rvalue = c.gcc_jit_lvalue.as_rvalue(self.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
     // 2
     /// when self is struct or union
     pub fn accessField(self: *Lvalue, loc: Location, field: *Field) *Lvalue {
-        const c_lvalue = c.gcc_jit_lvalue_access_field(self.toC(), loc.toC(), field.toC());
+        const c_lvalue = c.gcc_jit_lvalue.access_field(self.toC(), loc.toC(), field.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 
     // 3
     pub fn getAddress(self: *Lvalue, loc: Location) *Rvalue {
-        const c_rvalue = c.gcc_jit_lvalue_get_address(self.toC(), loc.toC());
+        const c_rvalue = c.gcc_jit_lvalue.get_address(self.toC(), loc.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 

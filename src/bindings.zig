@@ -553,25 +553,31 @@ pub const gcc_jit_rvalue = opaque {
     pub const dereference = gcc_jit_rvalue_dereference;
 };
 
-pub usingnamespace gcc_jit_lvalue;
 /// A gcc_jit_lvalue is a storage location within your code (e.g. a
 /// variable, a parameter, etc).  It is also a gcc_jit_rvalue; use
 /// gcc_jit_lvalue_as_rvalue to cast.
 pub const gcc_jit_lvalue = opaque {
+    extern fn gcc_jit_lvalue_as_object(lvalue: *gcc_jit_lvalue) ?*gcc_jit_object;
+    extern fn gcc_jit_lvalue_as_rvalue(lvalue: *gcc_jit_lvalue) ?*gcc_jit_rvalue;
+
+    extern fn gcc_jit_lvalue_access_field(struct_or_union: *gcc_jit_lvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_lvalue;
+
+    extern fn gcc_jit_lvalue_get_address(lvalue: *gcc_jit_lvalue, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
+
     /// TODO
-    pub extern fn gcc_jit_lvalue_as_object(lvalue: *gcc_jit_lvalue) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_lvalue_as_object;
     /// TODO
-    pub extern fn gcc_jit_lvalue_as_rvalue(lvalue: *gcc_jit_lvalue) ?*gcc_jit_rvalue;
+    pub const as_rvalue = gcc_jit_lvalue_as_rvalue;
 
     /// Accessing a field of an lvalue of struct type, analogous to:
     ///     (EXPR).field = ...
     /// in C.
-    pub extern fn gcc_jit_lvalue_access_field(struct_or_union: *gcc_jit_lvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_lvalue;
+    pub const access_field = gcc_jit_lvalue_access_field;
 
     /// Taking the address of an lvalue; analogous to:
     ///   &(EXPR)
     /// in C.
-    pub extern fn gcc_jit_lvalue_get_address(lvalue: *gcc_jit_lvalue, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
+    pub const get_address = gcc_jit_lvalue_get_address;
 };
 
 pub usingnamespace gcc_jit_param;

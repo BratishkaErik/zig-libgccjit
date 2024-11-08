@@ -535,6 +535,18 @@ pub const gcc_jit_context = opaque {
         /// #ifdef LIBGCCJIT_HAVE_CTORS
         pub const new_union_constructor = gcc_jit_context_new_union_constructor;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 21) struct {
+        extern fn gcc_jit_context_new_bitcast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
+        /// Reinterpret a value as another type.
+        ///
+        /// The types must be of the same size.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_21; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast
+        pub const new_bitcast = gcc_jit_context_new_bitcast;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -1535,17 +1547,6 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-} else struct {};
-
-pub usingnamespace if (options.abi_version >= 21) struct {
-    /// Reinterpret a value as another type.
-    ///
-    /// The types must be of the same size.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_21; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast
-    pub extern fn gcc_jit_context_new_bitcast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 22) struct {

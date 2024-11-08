@@ -336,7 +336,7 @@ pub const Context = opaque {
     // ABI version 21
     pub usingnamespace if (options.abi_version >= 21) struct {
         pub fn newBitcast(self: *Context, loc: Location, rvalue: *Rvalue, cast_type: *Type) *Rvalue {
-            const c_rvalue = c.gcc_jit_context_new_bitcast(self.toC(), loc.toC(), rvalue.toC(), cast_type.toC());
+            const c_rvalue = c.gcc_jit_context.new_bitcast(self.toC(), loc.toC(), rvalue.toC(), cast_type.toC());
             return Rvalue.fromC(c_rvalue orelse unreachable);
         }
     } else struct {};

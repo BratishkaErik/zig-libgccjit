@@ -655,6 +655,19 @@ pub const Function = opaque {
             return c.gcc_jit_function.get_param_count(self.toC());
         }
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 26) struct {
+        pub fn addAttribute(self: *Function, attribute: FunctionAttribute) void {
+            c.gcc_jit_function.add_attribute(self.toC(), @intFromEnum(attribute));
+        }
+        pub fn addStringAttribute(self: *Function, attribute: FunctionAttribute, value: [:0]const u8) void {
+            c.gcc_jit_function.add_string_attribute(self.toC(), @intFromEnum(attribute), value.ptr);
+        }
+        pub fn addIntegerArrayAttribute(self: *Function, attribute: FunctionAttribute, values: []const c_int) void {
+            std.debug.assert(values.len < std.math.maxInt(c_int));
+            c.gcc_jit_function.add_integer_array_attribute(self.toC(), @intFromEnum(attribute), values.ptr, @intCast(values.len));
+        }
+    } else struct {};
 };
 
 pub const Block = opaque {
@@ -832,6 +845,12 @@ pub const Lvalue = opaque {
         }
         pub fn getAlignment(self: *Lvalue) c_uint {
             return c.gcc_jit_lvalue.get_alignment(self.toC());
+        }
+    } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 26) struct {
+        pub fn addStringAttribute(self: *Lvalue, attribute: VariableAttribute, value: [:0]const u8) void {
+            c.gcc_jit_lvalue.add_string_attribute(self.toC(), @intFromEnum(attribute), value.ptr);
         }
     } else struct {};
 };
@@ -1214,6 +1233,26 @@ pub const Comparison = enum(c.gcc_jit_comparison.Type) {
     greater_than = c.gcc_jit_comparison.GT,
     greater_than_or_equals = c.gcc_jit_comparison.GE,
 };
+
+pub const FunctionAttribute = if (options.abi_version >= 26) enum(c.gcc_jit_fn_attribute.Type) {
+    alias = c.gcc_jit_fn_attribute.ALIAS,
+    always_inline = c.gcc_jit_fn_attribute.ALWAYS_INLINE,
+    @"inline" = c.gcc_jit_fn_attribute.INLINE,
+    @"noinline" = c.gcc_jit_fn_attribute.NOINLINE,
+    target = c.gcc_jit_fn_attribute.TARGET,
+    used = c.gcc_jit_fn_attribute.USED,
+    visibility = c.gcc_jit_fn_attribute.VISIBILITY,
+    cold = c.gcc_jit_fn_attribute.COLD,
+    returns_twice = c.gcc_jit_fn_attribute.RETURNS_TWICE,
+    pure = c.gcc_jit_fn_attribute.PURE,
+    @"const" = c.gcc_jit_fn_attribute.CONST,
+    weak = c.gcc_jit_fn_attribute.WEAK,
+    nonnull = c.gcc_jit_fn_attribute.NONNULL,
+} else enum {};
+
+pub const VariableAttribute = if (options.abi_version >= 26) enum(c.gcc_jit_variable_attribute.Type) {
+    visibility = c.gcc_jit_variable_attribute.VISIBILITY,
+} else enum {};
 
 test {
     std.testing.refAllDeclsRecursive(@This());

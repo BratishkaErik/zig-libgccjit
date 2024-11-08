@@ -805,6 +805,51 @@ pub const gcc_jit_function = opaque {
         /// Get the number of params of a function.
         pub const get_param_count = gcc_jit_function_get_param_count;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 26) struct {
+        extern fn gcc_jit_function_add_attribute(func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type) void;
+        extern fn gcc_jit_function_add_string_attribute(func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type, value: [*:0]const u8) void;
+        extern fn gcc_jit_function_add_integer_array_attribute(func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type, value: [*]const c_int, length: usize) void;
+
+        /// Add an attribute `attribute` to a function `func`.
+        ///
+        /// This is equivalent to the following code:
+        ///
+        /// ```c
+        /// __attribute__((always_inline))
+        /// ```
+        ///
+        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+        pub const add_attribute = gcc_jit_function_add_attribute;
+        /// Add a string attribute `attribute` with value `value` to a function `func`.
+        ///
+        /// This is equivalent to the following code:
+        ///
+        /// ```c
+        /// __attribute__ ((alias ("xxx")))
+        /// ```
+        ///
+        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+        pub const add_string_attribute = gcc_jit_function_add_string_attribute;
+        /// Add an attribute `attribute` with `length` integer values `value` to a
+        /// function `func`. The integer values must be the same as you would write
+        /// them in a C code.
+        ///
+        /// This is equivalent to the following code:
+        ///
+        /// ```c
+        /// __attribute__ ((nonnull (1, 2)))
+        /// ```
+        ///
+        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+        pub const add_integer_array_attribute = gcc_jit_function_add_integer_array_attribute;
+    } else struct {};
 };
 
 /// A gcc_jit_block encapsulates a "basic block" of statements within a
@@ -1085,6 +1130,17 @@ pub const gcc_jit_lvalue = opaque {
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
         pub const get_alignment = gcc_jit_lvalue_get_alignment;
+    } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 26) struct {
+        extern fn gcc_jit_lvalue_add_string_attribute(variable: *gcc_jit_lvalue, attribute: gcc_jit_variable_attribute.Type, value: [*:0]const u8) void;
+
+        /// Add an attribute `attribute` with value `value` to a variable `variable`.
+        ///
+        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+        pub const add_string_attribute = gcc_jit_lvalue_add_string_attribute;
     } else struct {};
 };
 
@@ -1598,4 +1654,38 @@ pub usingnamespace if (options.abi_version >= 20) struct {
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
     pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
+} else struct {};
+
+/// Function attributes.
+pub const gcc_jit_fn_attribute = if (options.abi_version >= 26) struct {
+    pub const Type = c_uint;
+
+    // TODO no description even in upstream code...
+    pub const ALIAS: Type = 0;
+    pub const ALWAYS_INLINE: Type = 1;
+    pub const INLINE: Type = 2;
+    pub const NOINLINE: Type = 3;
+    pub const TARGET: Type = 4;
+    pub const USED: Type = 5;
+    pub const VISIBILITY: Type = 6;
+    pub const COLD: Type = 7;
+    pub const RETURNS_TWICE: Type = 8;
+    pub const PURE: Type = 9;
+    pub const CONST: Type = 10;
+    pub const WEAK: Type = 11;
+    pub const NONNULL: Type = 12;
+
+    /// Maximum value of this enum, should always be last.
+    pub const MAX: Type = 13;
+} else struct {};
+
+/// Variable attributes.
+pub const gcc_jit_variable_attribute = if (options.abi_version >= 26) struct {
+    pub const Type = c_uint;
+
+    // TODO no description even in upstream code...
+    pub const VISIBILITY: Type = 0;
+
+    /// Maximum value of this enum, should always be last.
+    pub const MAX: Type = 1;
 } else struct {};

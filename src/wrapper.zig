@@ -1176,22 +1176,22 @@ pub const UnaryUp = enum(c.gcc_jit_unary_op.Type) {
     abs = c.gcc_jit_unary_op.ABS,
 };
 
-pub const BinaryOp = enum(c.enum_gcc_jit_binary_op) {
-    plus = c.GCC_JIT_BINARY_OP_PLUS,
-    minus = c.GCC_JIT_BINARY_OP_MINUS,
-    mult = c.GCC_JIT_BINARY_OP_MULT,
-    divide = c.GCC_JIT_BINARY_OP_DIVIDE,
-    modulo = c.GCC_JIT_BINARY_OP_MODULO,
+pub const BinaryOp = enum(c.gcc_jit_binary_op.Type) {
+    plus = c.gcc_jit_binary_op.PLUS,
+    minus = c.gcc_jit_binary_op.MINUS,
+    mult = c.gcc_jit_binary_op.MULT,
+    divide = c.gcc_jit_binary_op.DIVIDE,
+    modulo = c.gcc_jit_binary_op.MODULO,
 
-    bitwise_and = c.GCC_JIT_BINARY_OP_BITWISE_AND,
-    bitwise_xor = c.GCC_JIT_BINARY_OP_BITWISE_XOR,
-    bitwise_or = c.GCC_JIT_BINARY_OP_BITWISE_OR,
+    bitwise_and = c.gcc_jit_binary_op.BITWISE_AND,
+    bitwise_xor = c.gcc_jit_binary_op.BITWISE_XOR,
+    bitwise_or = c.gcc_jit_binary_op.BITWISE_OR,
 
-    logical_and = c.GCC_JIT_BINARY_OP_LOGICAL_AND,
-    logical_or = c.GCC_JIT_BINARY_OP_LOGICAL_OR,
+    logical_and = c.gcc_jit_binary_op.LOGICAL_AND,
+    logical_or = c.gcc_jit_binary_op.LOGICAL_OR,
 
-    left_shift = c.GCC_JIT_BINARY_OP_LSHIFT,
-    right_shift = c.GCC_JIT_BINARY_OP_RSHIFT,
+    left_shift = c.gcc_jit_binary_op.LSHIFT,
+    right_shift = c.gcc_jit_binary_op.RSHIFT,
 };
 
 pub const Comparison = enum(c.enum_gcc_jit_comparison) {

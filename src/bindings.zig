@@ -73,7 +73,7 @@ pub const gcc_jit_context = opaque {
 
     extern fn gcc_jit_context_new_unary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: gcc_jit_unary_op.Type, result_type: *gcc_jit_type, rvalue: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
-    extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_binary_op, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_context_new_binary_op(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: gcc_jit_binary_op.Type, result_type: *gcc_jit_type, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
 
     extern fn gcc_jit_context_new_comparison(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, op: enum_gcc_jit_comparison, a: *gcc_jit_rvalue, b: *gcc_jit_rvalue) ?*gcc_jit_rvalue;
     extern fn gcc_jit_context_new_call(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, func: *gcc_jit_function, numargs: c_int, args: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
@@ -447,7 +447,7 @@ pub const gcc_jit_block = opaque {
 
     extern fn gcc_jit_block_add_eval(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
     extern fn gcc_jit_block_add_assignment(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, rvalue: *gcc_jit_rvalue) void;
-    extern fn gcc_jit_block_add_assignment_op(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, op: enum_gcc_jit_binary_op, rvalue: *gcc_jit_rvalue) void;
+    extern fn gcc_jit_block_add_assignment_op(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, op: gcc_jit_binary_op.Type, rvalue: *gcc_jit_rvalue) void;
     extern fn gcc_jit_block_add_comment(block: *gcc_jit_block, loc: ?*gcc_jit_location, text: [*:0]const u8) void;
     extern fn gcc_jit_block_end_with_conditional(block: *gcc_jit_block, loc: ?*gcc_jit_location, boolval: *gcc_jit_rvalue, on_true: *gcc_jit_block, on_false: *gcc_jit_block) void;
     extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void;
@@ -855,59 +855,62 @@ pub const gcc_jit_unary_op = struct {
 };
 
 /// TODO
-pub const enum_gcc_jit_binary_op = c_uint;
-/// Addition of arithmetic values; analogous to:
-///   (EXPR_A) + (EXPR_B)
-/// in C.
-/// For pointer addition, use gcc_jit_context_new_array_access.
-pub const GCC_JIT_BINARY_OP_PLUS: enum_gcc_jit_binary_op = 0;
-/// Subtraction of arithmetic values; analogous to:
-///   (EXPR_A) - (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_MINUS: enum_gcc_jit_binary_op = 1;
-/// Multiplication of a pair of arithmetic values; analogous to:
-///   (EXPR_A) * (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_MULT: enum_gcc_jit_binary_op = 2;
-/// Quotient of division of arithmetic values; analogous to:
-///   (EXPR_A) / (EXPR_B)
-/// in C.
-/// The result type affects the kind of division: if the result type is
-/// integer-based, then the result is truncated towards zero, whereas
-/// a floating-point result type indicates floating-point division.
-pub const GCC_JIT_BINARY_OP_DIVIDE: enum_gcc_jit_binary_op = 3;
-/// Remainder of division of arithmetic values; analogous to:
-///   (EXPR_A) % (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_MODULO: enum_gcc_jit_binary_op = 4;
-/// Bitwise AND; analogous to:
-///   (EXPR_A) & (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_BITWISE_AND: enum_gcc_jit_binary_op = 5;
-/// Bitwise exclusive OR; analogous to:
-///   (EXPR_A) ^ (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_BITWISE_XOR: enum_gcc_jit_binary_op = 6;
-/// Bitwise inclusive OR; analogous to:
-///   (EXPR_A) | (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_BITWISE_OR: enum_gcc_jit_binary_op = 7;
-/// Logical AND; analogous to:
-///   (EXPR_A) && (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_LOGICAL_AND: enum_gcc_jit_binary_op = 8;
-/// Logical AND; analogous to:
-///   (EXPR_A) && (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_LOGICAL_OR: enum_gcc_jit_binary_op = 9;
-/// Left shift; analogous to:
-///   (EXPR_A) << (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_LSHIFT: enum_gcc_jit_binary_op = 10;
-/// Right shift; analogous to:
-///   (EXPR_A) >> (EXPR_B)
-/// in C.
-pub const GCC_JIT_BINARY_OP_RSHIFT: enum_gcc_jit_binary_op = 11;
+pub const gcc_jit_binary_op = struct {
+    pub const Type = c_uint;
+
+    /// Addition of arithmetic values; analogous to:
+    ///   (EXPR_A) + (EXPR_B)
+    /// in C.
+    /// For pointer addition, use gcc_jit_context_new_array_access.
+    pub const PLUS: Type = 0;
+    /// Subtraction of arithmetic values; analogous to:
+    ///   (EXPR_A) - (EXPR_B)
+    /// in C.
+    pub const MINUS: Type = 1;
+    /// Multiplication of a pair of arithmetic values; analogous to:
+    ///   (EXPR_A) * (EXPR_B)
+    /// in C.
+    pub const MULT: Type = 2;
+    /// Quotient of division of arithmetic values; analogous to:
+    ///   (EXPR_A) / (EXPR_B)
+    /// in C.
+    /// The result type affects the kind of division: if the result type is
+    /// integer-based, then the result is truncated towards zero, whereas
+    /// a floating-point result type indicates floating-point division.
+    pub const DIVIDE: Type = 3;
+    /// Remainder of division of arithmetic values; analogous to:
+    ///   (EXPR_A) % (EXPR_B)
+    /// in C.
+    pub const MODULO: Type = 4;
+    /// Bitwise AND; analogous to:
+    ///   (EXPR_A) & (EXPR_B)
+    /// in C.
+    pub const BITWISE_AND: Type = 5;
+    /// Bitwise exclusive OR; analogous to:
+    ///   (EXPR_A) ^ (EXPR_B)
+    /// in C.
+    pub const BITWISE_XOR: Type = 6;
+    /// Bitwise inclusive OR; analogous to:
+    ///   (EXPR_A) | (EXPR_B)
+    /// in C.
+    pub const BITWISE_OR: Type = 7;
+    /// Logical AND; analogous to:
+    ///   (EXPR_A) && (EXPR_B)
+    /// in C.
+    pub const LOGICAL_AND: Type = 8;
+    /// Logical AND; analogous to:
+    ///   (EXPR_A) && (EXPR_B)
+    /// in C.
+    pub const LOGICAL_OR: Type = 9;
+    /// Left shift; analogous to:
+    ///   (EXPR_A) << (EXPR_B)
+    /// in C.
+    pub const LSHIFT: Type = 10;
+    /// Right shift; analogous to:
+    ///   (EXPR_A) >> (EXPR_B)
+    /// in C.
+    pub const RSHIFT: Type = 11;
+};
 
 /// (Comparisons are treated as separate from "binary_op" to save
 /// you having to specify the result_type).

@@ -30,7 +30,7 @@ pub const gcc_jit_context = opaque {
     extern fn gcc_jit_context_release(ctxt: *gcc_jit_context) void;
 
     extern fn gcc_jit_context_set_str_option(ctxt: *gcc_jit_context, opt: gcc_jit_str_option.Type, value: ?[*:0]const u8) void;
-    extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_int_option, value: c_int) void;
+    extern fn gcc_jit_context_set_int_option(ctxt: *gcc_jit_context, opt: gcc_jit_int_option.Type, value: c_int) void;
     extern fn gcc_jit_context_set_bool_option(ctxt: *gcc_jit_context, opt: enum_gcc_jit_bool_option, value: c_int) void;
 
     extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
@@ -609,15 +609,19 @@ pub const gcc_jit_str_option = struct {
 };
 
 /// Options taking int values.
-pub const enum_gcc_jit_int_option = c_uint;
-/// How much to optimize the code.
-/// Valid values are 0-3, corresponding to GCC's command-line options
-/// -O0 through -O3.
-///
-/// The default value is 0 (unoptimized).
-pub const GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL: enum_gcc_jit_int_option = 0;
-/// TODO
-pub const GCC_JIT_NUM_INT_OPTIONS: enum_gcc_jit_int_option = 1;
+pub const gcc_jit_int_option = struct {
+    pub const Type = c_uint;
+
+    /// How much to optimize the code.
+    /// Valid values are 0-3, corresponding to GCC's command-line options
+    /// -O0 through -O3.
+    ///
+    /// The default value is 0 (unoptimized).
+    pub const OPTIMIZATION_LEVEL: Type = 0;
+
+    /// TODO
+    pub const NUM_OPTIONS: Type = 1;
+};
 
 /// Options taking boolean values.
 /// These all default to "false".

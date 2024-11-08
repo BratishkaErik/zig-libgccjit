@@ -1067,8 +1067,8 @@ pub const VectorType = if (options.abi_version >= 16) opaque {
 pub const StringOption = enum(c.gcc_jit_str_option.Type) {
     program_name = c.gcc_jit_str_option.PROGNAME,
 };
-pub const IntOption = enum(c.enum_gcc_jit_int_option) {
-    optimization_level = c.GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
+pub const IntOption = enum(c.gcc_jit_int_option.Type) {
+    optimization_level = c.gcc_jit_int_option.OPTIMIZATION_LEVEL,
 };
 pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
     debuginfo = c.GCC_JIT_BOOL_OPTION_DEBUGINFO,

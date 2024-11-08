@@ -24,36 +24,36 @@ pub const Context = opaque {
     // Functions itself
     // 1
     pub fn acquire() error{NullContext}!*Context {
-        const c_context = c.gcc_jit_context_acquire();
+        const c_context = c.gcc_jit_context.acquire();
         return Context.fromC(c_context orelse return error.NullContext);
     }
     pub fn release(self: *Context) void {
-        c.gcc_jit_context_release(self.toC());
+        c.gcc_jit_context.release(self.toC());
     }
 
     // 2
     pub fn setStringOption(self: *Context, option: StringOption, value: ?[:0]const u8) void {
-        c.gcc_jit_context_set_str_option(self.toC(), @intFromEnum(option), if (value) |val| val.ptr else null);
+        c.gcc_jit_context.set_str_option(self.toC(), @intFromEnum(option), if (value) |val| val.ptr else null);
     }
     pub fn setIntOption(self: *Context, option: IntOption, value: c_int) void {
-        c.gcc_jit_context_set_int_option(self.toC(), @intFromEnum(option), value);
+        c.gcc_jit_context.set_int_option(self.toC(), @intFromEnum(option), value);
     }
     pub fn setBoolOption(self: *Context, option: BoolOption, value: bool) void {
-        c.gcc_jit_context_set_bool_option(self.toC(), @intFromEnum(option), @intFromBool(value));
+        c.gcc_jit_context.set_bool_option(self.toC(), @intFromEnum(option), @intFromBool(value));
     }
 
     // 3
     pub fn compile(self: *Context) error{NullResult}!*Result {
-        const c_result = c.gcc_jit_context_compile(self.toC());
+        const c_result = c.gcc_jit_context.compile(self.toC());
         return Result.fromC(c_result orelse return error.NullResult);
     }
 
     // 4
     pub fn compileToFile(self: *Context, output_kind: OutputKind, output_path: [:0]const u8) void {
-        c.gcc_jit_context_compile_to_file(self.toC(), @intFromEnum(output_kind), output_path.ptr);
+        c.gcc_jit_context.compile_to_file(self.toC(), @intFromEnum(output_kind), output_path.ptr);
     }
     pub fn dumpToFile(self: *Context, path: [:0]const u8, update_locations: enum(u1) { no_update_location = 0, update_locations = 1 }) void {
-        c.gcc_jit_context_dump_to_file(self.toC(), path.ptr, @intFromEnum(update_locations));
+        c.gcc_jit_context.dump_to_file(self.toC(), path.ptr, @intFromEnum(update_locations));
     }
 
     // 5
@@ -61,14 +61,14 @@ pub const Context = opaque {
     pub fn setLogfile(self: *Context, logfile: *std.c.FILE, flags: c_int, verbosity: c_int) void {
         std.debug.assert(flags == 0 and verbosity == 0);
 
-        c.gcc_jit_context_set_logfile(self.toC(), logfile, flags, verbosity);
+        c.gcc_jit_context.set_logfile(self.toC(), logfile, flags, verbosity);
     }
     pub fn getFirstError(self: *Context) ?[:0]const u8 {
-        const c_string = c.gcc_jit_context_get_first_error(self.toC());
+        const c_string = c.gcc_jit_context.get_first_error(self.toC());
         return std.mem.span(c_string);
     }
     pub fn getLastError(self: *Context) ?[:0]const u8 {
-        const c_string = c.gcc_jit_context_get_last_error(self.toC());
+        const c_string = c.gcc_jit_context.get_last_error(self.toC());
         return std.mem.span(c_string);
     }
 
@@ -76,27 +76,27 @@ pub const Context = opaque {
     pub fn newLocation(self: *Context, filename: [:0]const u8, line: c_int, column: c_int) Location {
         std.debug.assert(line >= 0 and column >= 0);
 
-        const c_location = c.gcc_jit_context_new_location(self.toC(), filename.ptr, line, column);
+        const c_location = c.gcc_jit_context.new_location(self.toC(), filename.ptr, line, column);
         return Location{ .location = c_location orelse return .no_location };
     }
 
     // 7
     pub fn getType(self: *Context, jit_type: Types) *Type {
-        const c_type = c.gcc_jit_context_get_type(self.toC(), @intFromEnum(jit_type));
+        const c_type = c.gcc_jit_context.get_type(self.toC(), @intFromEnum(jit_type));
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getIntType(self: *Context, num_bytes: c_int, is_signed: enum(u1) { unsigned = 0, signed = 1 }) *Type {
-        const c_type = c.gcc_jit_context_get_int_type(self.toC(), num_bytes, @intFromEnum(is_signed));
+        const c_type = c.gcc_jit_context.get_int_type(self.toC(), num_bytes, @intFromEnum(is_signed));
         return Type.fromC(c_type orelse unreachable);
     }
 
     // 8
     pub fn newArrayType(self: *Context, loc: Location, element_type: *Type, num_elements: c_int) *Type {
-        const c_type = c.gcc_jit_context_new_array_type(self.toC(), loc.toC(), element_type.toC(), num_elements);
+        const c_type = c.gcc_jit_context.new_array_type(self.toC(), loc.toC(), element_type.toC(), num_elements);
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn newField(self: *Context, loc: Location, field_type: *Type, name: [:0]const u8) *Field {
-        const c_field = c.gcc_jit_context_new_field(self.toC(), loc.toC(), field_type.toC(), name.ptr);
+        const c_field = c.gcc_jit_context.new_field(self.toC(), loc.toC(), field_type.toC(), name.ptr);
         return Field.fromC(c_field orelse unreachable);
     }
 
@@ -105,11 +105,11 @@ pub const Context = opaque {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
         const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
-        const c_struct = c.gcc_jit_context_new_struct_type(self.toC(), loc.toC(), name.ptr, @intCast(c_fields_slice.len), c_fields_slice.ptr);
+        const c_struct = c.gcc_jit_context.new_struct_type(self.toC(), loc.toC(), name.ptr, @intCast(c_fields_slice.len), c_fields_slice.ptr);
         return Struct.fromC(c_struct orelse unreachable);
     }
     pub fn newOpaqueStruct(self: *Context, loc: Location, name: [:0]const u8) *Struct {
-        const c_struct = c.gcc_jit_context_new_opaque_struct(self.toC(), loc.toC(), name.ptr);
+        const c_struct = c.gcc_jit_context.new_opaque_struct(self.toC(), loc.toC(), name.ptr);
         return Struct.fromC(c_struct orelse unreachable);
     }
 
@@ -118,19 +118,19 @@ pub const Context = opaque {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
         const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
-        const c_type = c.gcc_jit_context_new_union_type(self.toC(), loc.toC(), name.ptr, @intCast(c_fields_slice.len), c_fields_slice.ptr);
+        const c_type = c.gcc_jit_context.new_union_type(self.toC(), loc.toC(), name.ptr, @intCast(c_fields_slice.len), c_fields_slice.ptr);
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn newFunctionPtrType(self: *Context, loc: Location, return_type: *Type, param_types: []*Type, is_variadic: enum(u1) { not_variadic = 0, variadic = 1 }) *Type {
         std.debug.assert(param_types.len < std.math.maxInt(c_int));
 
         const c_param_types_slice: []*Type.corresponding_c_struct = @ptrCast(param_types);
-        const c_type = c.gcc_jit_context_new_function_ptr_type(self.toC(), loc.toC(), return_type.toC(), @intCast(c_param_types_slice.len), c_param_types_slice.ptr, @intFromEnum(is_variadic));
+        const c_type = c.gcc_jit_context.new_function_ptr_type(self.toC(), loc.toC(), return_type.toC(), @intCast(c_param_types_slice.len), c_param_types_slice.ptr, @intFromEnum(is_variadic));
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn newParam(self: *Context, loc: Location, param_type: *Type, name: [:0]const u8) *Param {
         //param_type not void
-        const c_param = c.gcc_jit_context_new_param(self.toC(), loc.toC(), param_type.toC(), name.ptr);
+        const c_param = c.gcc_jit_context.new_param(self.toC(), loc.toC(), param_type.toC(), name.ptr);
         return Param.fromC(c_param orelse unreachable);
     }
 
@@ -139,106 +139,106 @@ pub const Context = opaque {
         std.debug.assert(params.len < std.math.maxInt(c_int));
 
         const c_params_slice: []*Param.corresponding_c_struct = @ptrCast(params);
-        const c_function = c.gcc_jit_context_new_function(self.toC(), loc.toC(), @intFromEnum(kind), return_type.toC(), name.ptr, @intCast(c_params_slice.len), c_params_slice.ptr, @intFromEnum(is_variadic));
+        const c_function = c.gcc_jit_context.new_function(self.toC(), loc.toC(), @intFromEnum(kind), return_type.toC(), name.ptr, @intCast(c_params_slice.len), c_params_slice.ptr, @intFromEnum(is_variadic));
         return Function.fromC(c_function orelse unreachable);
     }
     pub fn getBuiltinFunction(self: *Context, name: [:0]const u8) *Function {
-        const c_function = c.gcc_jit_context_get_builtin_function(self.toC(), name.ptr);
+        const c_function = c.gcc_jit_context.get_builtin_function(self.toC(), name.ptr);
         return Function.fromC(c_function orelse unreachable);
     }
 
     // 12
     pub fn newGlobal(self: *Context, loc: Location, kind: GlobalKind, global_type: *Type, name: [:0]const u8) *GlobalLvalue {
-        const c_global_lvalue = c.gcc_jit_context_new_global(self.toC(), loc.toC(), @intFromEnum(kind), global_type.toC(), name.ptr);
+        const c_global_lvalue = c.gcc_jit_context.new_global(self.toC(), loc.toC(), @intFromEnum(kind), global_type.toC(), name.ptr);
         return GlobalLvalue.fromC(c_global_lvalue orelse unreachable);
     }
 
     // 13
     pub fn newRvalueFromInt(self: *Context, numeric_type: *Type, value: c_int) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_rvalue_from_int(self.toC(), numeric_type.toC(), value);
+        const c_rvalue = c.gcc_jit_context.new_rvalue_from_int(self.toC(), numeric_type.toC(), value);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newRvalueFromLong(self: *Context, numeric_type: *Type, value: c_long) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_rvalue_from_long(self.toC(), numeric_type.toC(), value);
+        const c_rvalue = c.gcc_jit_context.new_rvalue_from_long(self.toC(), numeric_type.toC(), value);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn zero(self: *Context, numeric_type: *Type) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_zero(self.toC(), numeric_type.toC());
+        const c_rvalue = c.gcc_jit_context.zero(self.toC(), numeric_type.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn one(self: *Context, numeric_type: *Type) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_one(self.toC(), numeric_type.toC());
+        const c_rvalue = c.gcc_jit_context.one(self.toC(), numeric_type.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newRvalueFromDouble(self: *Context, numeric_type: *Type, value: f64) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_rvalue_from_double(self.toC(), numeric_type.toC(), value);
+        const c_rvalue = c.gcc_jit_context.new_rvalue_from_double(self.toC(), numeric_type.toC(), value);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newRvalueFromPtr(self: *Context, pointer_type: *Type, value: ?*anyopaque) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_rvalue_from_ptr(self.toC(), pointer_type.toC(), value);
+        const c_rvalue = c.gcc_jit_context.new_rvalue_from_ptr(self.toC(), pointer_type.toC(), value);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn nullPointer(self: *Context, pointer_type: *Type) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_null(self.toC(), pointer_type.toC());
+        const c_rvalue = c.gcc_jit_context.null(self.toC(), pointer_type.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newStringLiteral(self: *Context, value: [:0]const u8) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_string_literal(self.toC(), value.ptr);
+        const c_rvalue = c.gcc_jit_context.new_string_literal(self.toC(), value.ptr);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
     // 14
     pub fn newUnaryOp(self: *Context, loc: Location, op: UnaryUp, result_type: *Type, rvalue: *Rvalue) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_unary_op(self.toC(), loc.toC(), @intFromEnum(op), result_type.toC(), rvalue.toC());
+        const c_rvalue = c.gcc_jit_context.new_unary_op(self.toC(), loc.toC(), @intFromEnum(op), result_type.toC(), rvalue.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
     // 15
     pub fn newBinaryOp(self: *Context, loc: Location, op: BinaryOp, result_type: *Type, a: *Rvalue, b: *Rvalue) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_binary_op(self.toC(), loc.toC(), @intFromEnum(op), result_type.toC(), a.toC(), b.toC());
+        const c_rvalue = c.gcc_jit_context.new_binary_op(self.toC(), loc.toC(), @intFromEnum(op), result_type.toC(), a.toC(), b.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
     // 16
     pub fn newComparison(self: *Context, loc: Location, op: Comparison, a: *Rvalue, b: *Rvalue) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_comparison(self.toC(), loc.toC(), @intFromEnum(op), a.toC(), b.toC());
+        const c_rvalue = c.gcc_jit_context.new_comparison(self.toC(), loc.toC(), @intFromEnum(op), a.toC(), b.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newCall(self: *Context, loc: Location, func: *Function, args: []*Rvalue) *Rvalue {
         std.debug.assert(args.len < std.math.maxInt(c_int));
 
         const c_args_slice: []*Rvalue.corresponding_c_struct = @ptrCast(args);
-        const c_rvalue = c.gcc_jit_context_new_call(self.toC(), loc.toC(), func.toC(), @intCast(c_args_slice.len), c_args_slice.ptr);
+        const c_rvalue = c.gcc_jit_context.new_call(self.toC(), loc.toC(), func.toC(), @intCast(c_args_slice.len), c_args_slice.ptr);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newCallThroughPtr(self: *Context, loc: Location, fn_ptr: *Rvalue, args: []*Rvalue) *Rvalue {
         std.debug.assert(args.len < std.math.maxInt(c_int));
 
         const c_args_slice: []*Rvalue.corresponding_c_struct = @ptrCast(args);
-        const c_rvalue = c.gcc_jit_context_new_call_through_ptr(self.toC(), loc.toC(), fn_ptr.toC(), @intCast(c_args_slice.len), c_args_slice.ptr);
+        const c_rvalue = c.gcc_jit_context.new_call_through_ptr(self.toC(), loc.toC(), fn_ptr.toC(), @intCast(c_args_slice.len), c_args_slice.ptr);
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn newCast(self: *Context, loc: Location, rvalue: *Rvalue, to_type: *Type) *Rvalue {
-        const c_rvalue = c.gcc_jit_context_new_cast(self.toC(), loc.toC(), rvalue.toC(), to_type.toC());
+        const c_rvalue = c.gcc_jit_context.new_cast(self.toC(), loc.toC(), rvalue.toC(), to_type.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
     // 17
     pub fn newArrayAccess(self: *Context, loc: Location, ptr: *Rvalue, index: *Rvalue) *Lvalue {
-        const c_lvalue = c.gcc_jit_context_new_array_access(self.toC(), loc.toC(), ptr.toC(), index.toC());
+        const c_lvalue = c.gcc_jit_context.new_array_access(self.toC(), loc.toC(), ptr.toC(), index.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 
     // 18
     pub fn newChildContext(self: *Context) *Context {
-        const c_context = c.gcc_jit_context_new_child_context(self.toC());
+        const c_context = c.gcc_jit_context.new_child_context(self.toC());
         return Context.fromC(c_context orelse unreachable);
     }
     pub fn dumpReproducerToFile(self: *Context, path: [:0]const u8) void {
-        c.gcc_jit_context_dump_reproducer_to_file(self.toC(), path.ptr);
+        c.gcc_jit_context.dump_reproducer_to_file(self.toC(), path.ptr);
     }
     pub fn enableDump(self: *Context, dumpname: [:0]const u8, out_ptr: *[*:0]u8) void {
-        c.gcc_jit_context_enable_dump(self.toC(), dumpname.ptr, out_ptr);
+        c.gcc_jit_context.enable_dump(self.toC(), dumpname.ptr, out_ptr);
     }
 
     // ABI version 1
@@ -364,15 +364,15 @@ pub const Result = opaque {
     // Functions itself
     // 1
     pub fn getCode(self: *Result, funcname: [:0]const u8) error{NullFunction}!*anyopaque {
-        const c_code = c.gcc_jit_result_get_code(self.toC(), funcname.ptr);
+        const c_code = c.gcc_jit_result.get_code(self.toC(), funcname.ptr);
         return c_code orelse return error.NullFunction;
     }
     pub fn getGlobal(self: *Result, name: [:0]const u8) error{NullGlobal}!*anyopaque {
-        const c_global = c.gcc_jit_result_get_global(self.toC(), name.ptr);
+        const c_global = c.gcc_jit_result.get_global(self.toC(), name.ptr);
         return c_global orelse return error.NullGlobal;
     }
     pub fn release(self: *Result) void {
-        c.gcc_jit_result_release(self.toC());
+        c.gcc_jit_result.release(self.toC());
     }
 };
 
@@ -391,11 +391,11 @@ pub const Object = opaque {
     // Functions itself
     // 1
     pub fn getContext(self: *Object) *Context {
-        const c_context = c.gcc_jit_object_get_context(self.toC());
+        const c_context = c.gcc_jit_object.get_context(self.toC());
         return Context.fromC(c_context orelse unreachable);
     }
     pub fn getDebugString(self: *Object) ?[:0]const u8 {
-        const c_string = c.gcc_jit_object_get_debug_string(self.toC());
+        const c_string = c.gcc_jit_object.get_debug_string(self.toC());
         return std.mem.span(c_string);
     }
 };
@@ -419,7 +419,7 @@ pub const Location = union(enum) {
     pub fn asObject(self: Location) *Object {
         std.debug.assert(self == .location);
 
-        const c_object = c.gcc_jit_location_as_object(self.toC() orelse unreachable);
+        const c_object = c.gcc_jit_location.as_object(self.toC() orelse unreachable);
 
         return Object.fromC(c_object orelse unreachable);
     }
@@ -440,21 +440,21 @@ pub const Type = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Type) *Object {
-        const c_object = c.gcc_jit_type_as_object(self.toC());
+        const c_object = c.gcc_jit_type.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
 
     // 2
     pub fn getPointer(self: *Type) *Type {
-        const c_type = c.gcc_jit_type_get_pointer(self.toC());
+        const c_type = c.gcc_jit_type.get_pointer(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getConst(self: *Type) *Type {
-        const c_type = c.gcc_jit_type_get_const(self.toC());
+        const c_type = c.gcc_jit_type.get_const(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getVolatile(self: *Type) *Type {
-        const c_type = c.gcc_jit_type_get_volatile(self.toC());
+        const c_type = c.gcc_jit_type.get_volatile(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
 
@@ -548,14 +548,14 @@ pub const Struct = opaque {
     // Functions itself
     // 1
     pub fn asType(self: *Struct) *Type {
-        return Type.fromC(c.gcc_jit_struct_as_type(self.toC()) orelse unreachable);
+        return Type.fromC(c.gcc_jit_struct.as_type(self.toC()) orelse unreachable);
     }
     pub fn setFields(self: *Struct, loc: Location, fields: []*Field) void {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
         const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
 
-        c.gcc_jit_struct_set_fields(self.toC(), loc.toC(), @intCast(c_fields_slice.len), c_fields_slice.ptr);
+        c.gcc_jit_struct.set_fields(self.toC(), loc.toC(), @intCast(c_fields_slice.len), c_fields_slice.ptr);
     }
 
     // ABI version 16
@@ -585,7 +585,7 @@ pub const Field = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Field) *Object {
-        const c_object = c.gcc_jit_field_as_object(self.toC());
+        const c_object = c.gcc_jit_field.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
 };
@@ -605,28 +605,28 @@ pub const Function = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Function) *Object {
-        const c_object = c.gcc_jit_function_as_object(self.toC());
+        const c_object = c.gcc_jit_function.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn getParam(self: *Function, index: c_int) *Param {
         std.debug.assert(index >= 0);
 
-        const c_param = c.gcc_jit_function_get_param(self.toC(), index);
+        const c_param = c.gcc_jit_function.get_param(self.toC(), index);
         return Param.fromC(c_param orelse unreachable);
     }
     pub fn dumpToDot(self: *Function, path: [:0]const u8) void {
-        c.gcc_jit_function_dump_to_dot(self.toC(), path.ptr);
+        c.gcc_jit_function.dump_to_dot(self.toC(), path.ptr);
     }
 
     // 2
     pub fn newBlock(self: *Function, Name: union(enum) { name: [:0]const u8, no_name }) *Block {
-        const c_block = c.gcc_jit_function_new_block(self.toC(), if (Name == .name) Name.name.ptr else null);
+        const c_block = c.gcc_jit_function.new_block(self.toC(), if (Name == .name) Name.name.ptr else null);
         return Block.fromC(c_block orelse unreachable);
     }
 
     // 3
     pub fn newLocal(self: *Function, loc: Location, local_type: *Type, name: [:0]const u8) *Lvalue {
-        const c_lvalue = c.gcc_jit_function_new_local(self.toC(), loc.toC(), local_type.toC(), name.ptr);
+        const c_lvalue = c.gcc_jit_function.new_local(self.toC(), loc.toC(), local_type.toC(), name.ptr);
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 
@@ -665,38 +665,38 @@ pub const Block = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Block) *Object {
-        const c_object = c.gcc_jit_block_as_object(self.toC());
+        const c_object = c.gcc_jit_block.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn getFunction(self: *Block) *Function {
-        const c_function = c.gcc_jit_block_get_function(self.toC());
+        const c_function = c.gcc_jit_block.get_function(self.toC());
         return Function.fromC(c_function orelse unreachable);
     }
 
     // 2
     pub fn addEval(self: *Block, loc: Location, rvalue: *Rvalue) void {
-        c.gcc_jit_block_add_eval(self.toC(), loc.toC(), rvalue.toC());
+        c.gcc_jit_block.add_eval(self.toC(), loc.toC(), rvalue.toC());
     }
     pub fn addAssignment(self: *Block, loc: Location, lvalue: *Lvalue, rvalue: *Rvalue) void {
-        c.gcc_jit_block_add_assignment(self.toC(), loc.toC(), lvalue.toC(), rvalue.toC());
+        c.gcc_jit_block.add_assignment(self.toC(), loc.toC(), lvalue.toC(), rvalue.toC());
     }
     pub fn addAssignmentOp(self: *Block, loc: Location, lvalue: *Lvalue, op: BinaryOp, rvalue: *Rvalue) void {
-        c.gcc_jit_block_add_assignment_op(self.toC(), loc.toC(), lvalue.toC(), @intFromEnum(op), rvalue.toC());
+        c.gcc_jit_block.add_assignment_op(self.toC(), loc.toC(), lvalue.toC(), @intFromEnum(op), rvalue.toC());
     }
     pub fn addComment(self: *Block, loc: Location, text: [:0]const u8) void {
-        c.gcc_jit_block_add_comment(self.toC(), loc.toC(), text.ptr);
+        c.gcc_jit_block.add_comment(self.toC(), loc.toC(), text.ptr);
     }
     pub fn endWithConditional(self: *Block, loc: Location, boolval: *Rvalue, on_true: *Block, on_false: *Block) void {
-        c.gcc_jit_block_end_with_conditional(self.toC(), loc.toC(), boolval.toC(), on_true.toC(), on_false.toC());
+        c.gcc_jit_block.end_with_conditional(self.toC(), loc.toC(), boolval.toC(), on_true.toC(), on_false.toC());
     }
     pub fn endWithJump(self: *Block, loc: Location, target: *Block) void {
-        c.gcc_jit_block_end_with_jump(self.toC(), loc.toC(), target.toC());
+        c.gcc_jit_block.end_with_jump(self.toC(), loc.toC(), target.toC());
     }
     pub fn endWithReturn(self: *Block, loc: Location, rvalue: *Rvalue) void {
-        c.gcc_jit_block_end_with_return(self.toC(), loc.toC(), rvalue.toC());
+        c.gcc_jit_block.end_with_return(self.toC(), loc.toC(), rvalue.toC());
     }
     pub fn endWithVoidReturn(self: *Block, loc: Location) void {
-        c.gcc_jit_block_end_with_void_return(self.toC(), loc.toC());
+        c.gcc_jit_block.end_with_void_return(self.toC(), loc.toC());
     }
 
     // ABI version 3
@@ -741,12 +741,12 @@ pub const Rvalue = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Rvalue) *Object {
-        const c_object = c.gcc_jit_rvalue_as_object(self.toC());
+        const c_object = c.gcc_jit_rvalue.as_object(self.toC());
 
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn getType(self: *Rvalue) *Type {
-        const c_type = c.gcc_jit_rvalue_get_type(self.toC());
+        const c_type = c.gcc_jit_rvalue.get_type(self.toC());
 
         return Type.fromC(c_type orelse unreachable);
     }
@@ -754,15 +754,15 @@ pub const Rvalue = opaque {
     // 2
     /// self should be struct or union
     pub fn accessField(self: *Rvalue, loc: Location, field: *Field) *Rvalue {
-        const c_rvalue = c.gcc_jit_rvalue_access_field(self.toC(), loc.toC(), field.toC());
+        const c_rvalue = c.gcc_jit_rvalue.access_field(self.toC(), loc.toC(), field.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn dereferenceField(self: *Rvalue, loc: Location, field: *Field) *Lvalue {
-        const c_lvalue = c.gcc_jit_rvalue_dereference_field(self.toC(), loc.toC(), field.toC());
+        const c_lvalue = c.gcc_jit_rvalue.dereference_field(self.toC(), loc.toC(), field.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
     pub fn dereference(self: *Rvalue, loc: Location) *Lvalue {
-        const c_lvalue = c.gcc_jit_rvalue_dereference(self.toC(), loc.toC());
+        const c_lvalue = c.gcc_jit_rvalue.dereference(self.toC(), loc.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 
@@ -789,24 +789,24 @@ pub const Lvalue = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Lvalue) *Object {
-        const c_object = c.gcc_jit_lvalue_as_object(self.toC());
+        const c_object = c.gcc_jit_lvalue.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn asRvalue(self: *Lvalue) *Rvalue {
-        const c_rvalue = c.gcc_jit_lvalue_as_rvalue(self.toC());
+        const c_rvalue = c.gcc_jit_lvalue.as_rvalue(self.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
     // 2
     /// when self is struct or union
     pub fn accessField(self: *Lvalue, loc: Location, field: *Field) *Lvalue {
-        const c_lvalue = c.gcc_jit_lvalue_access_field(self.toC(), loc.toC(), field.toC());
+        const c_lvalue = c.gcc_jit_lvalue.access_field(self.toC(), loc.toC(), field.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 
     // 3
     pub fn getAddress(self: *Lvalue, loc: Location) *Rvalue {
-        const c_rvalue = c.gcc_jit_lvalue_get_address(self.toC(), loc.toC());
+        const c_rvalue = c.gcc_jit_lvalue.get_address(self.toC(), loc.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 
@@ -896,15 +896,15 @@ pub const Param = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Param) *Object {
-        const c_object = c.gcc_jit_param_as_object(self.toC());
+        const c_object = c.gcc_jit_param.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn asLvalue(self: *Param) *Lvalue {
-        const c_lvalue = c.gcc_jit_param_as_lvalue(self.toC());
+        const c_lvalue = c.gcc_jit_param.as_lvalue(self.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
     pub fn asRvalue(self: *Param) *Rvalue {
-        const c_rvalue = c.gcc_jit_param_as_rvalue(self.toC());
+        const c_rvalue = c.gcc_jit_param.as_rvalue(self.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
 };
@@ -925,7 +925,7 @@ pub const Case = if (options.abi_version >= 3) opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Case) *Object {
-        const c_object = c.gcc_jit_case_as_object(self.toC());
+        const c_object = c.gcc_jit_case.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
 } else opaque {};
@@ -946,20 +946,20 @@ pub const Timer = if (options.abi_version >= 4) opaque {
     // Functions itself
     // 1
     pub fn new() error{NullTimer}!*Timer {
-        const c_timer = c.gcc_jit_timer_new();
+        const c_timer = c.gcc_jit_timer.new();
         return Timer.fromC(c_timer orelse return error.NullTimer);
     }
     pub fn release(self: *Timer) void {
-        c.gcc_jit_timer_release(self.toC());
+        c.gcc_jit_timer.release(self.toC());
     }
     pub fn push(self: *Timer, item_name: [:0]const u8) void {
-        c.gcc_jit_timer_push(self.toC(), item_name.ptr);
+        c.gcc_jit_timer.push(self.toC(), item_name.ptr);
     }
     pub fn pop(self: *Timer, item_name: ?[:0]const u8) void {
-        c.gcc_jit_timer_pop(self.toC(), if (item_name) |_item_name| _item_name.ptr else null);
+        c.gcc_jit_timer.pop(self.toC(), if (item_name) |_item_name| _item_name.ptr else null);
     }
     pub fn print(self: *Timer, f_out: *std.c.FILE) void {
-        c.gcc_jit_timer_print(self.toC(), f_out);
+        c.gcc_jit_timer.print(self.toC(), f_out);
     }
 } else opaque {};
 
@@ -991,23 +991,23 @@ pub const ExtendedAsm = if (options.abi_version >= 15) opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *ExtendedAsm) *Object {
-        const c_object = c.gcc_jit_extended_asm_as_object(self.toC());
+        const c_object = c.gcc_jit_extended_asm.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn setVolatileFlag(self: *ExtendedAsm, flag: bool) void {
-        c.gcc_jit_extended_asm_set_volatile_flag(self.toC(), @intFromBool(flag));
+        c.gcc_jit_extended_asm.set_volatile_flag(self.toC(), @intFromBool(flag));
     }
     pub fn setInlineFlag(self: *ExtendedAsm, flag: bool) void {
-        c.gcc_jit_extended_asm_set_inline_flag(self.toC(), @intFromBool(flag));
+        c.gcc_jit_extended_asm.set_inline_flag(self.toC(), @intFromBool(flag));
     }
     pub fn addOutputOperand(self: *ExtendedAsm, asm_symbolic_name: ?[:0]const u8, constraint: [:0]const u8, dest: *Lvalue) void {
-        c.gcc_jit_extended_asm_add_output_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, dest.toC());
+        c.gcc_jit_extended_asm.add_output_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, dest.toC());
     }
     pub fn addInputOperand(self: *ExtendedAsm, asm_symbolic_name: ?[:0]const u8, constraint: [:0]const u8, src: *Rvalue) void {
-        c.gcc_jit_extended_asm_add_input_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, src.toC());
+        c.gcc_jit_extended_asm.add_input_operand(self.toC(), if (asm_symbolic_name) |n| n.ptr else null, constraint.ptr, src.toC());
     }
     pub fn addClobber(self: *ExtendedAsm, victim: [:0]const u8) void {
-        c.gcc_jit_extended_asm_add_clobber(self.toC(), victim.ptr);
+        c.gcc_jit_extended_asm.add_clobber(self.toC(), victim.ptr);
     }
 } else opaque {};
 
@@ -1027,14 +1027,14 @@ pub const FunctionType = if (options.abi_version >= 16) opaque {
     // Functions itself
     // 1
     pub fn getReturnType(self: *FunctionType) *Type {
-        const c_type = c.gcc_jit_function_type_get_return_type(self.toC());
+        const c_type = c.gcc_jit_function_type.get_return_type(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
     pub fn getParamCount(self: *FunctionType) usize {
-        return c.gcc_jit_function_type_get_param_count(self.toC());
+        return c.gcc_jit_function_type.get_param_count(self.toC());
     }
     pub fn getParamType(self: *FunctionType, index: usize) *Type {
-        const c_type = c.gcc_jit_function_type_get_param_type(self.toC(), index);
+        const c_type = c.gcc_jit_function_type.get_param_type(self.toC(), index);
         return Type.fromC(c_type orelse unreachable);
     }
 } else opaque {};
@@ -1055,89 +1055,89 @@ pub const VectorType = if (options.abi_version >= 16) opaque {
     // Functions itself
     // 1
     pub fn getNumUnits(self: *VectorType) usize {
-        return c.gcc_jit_vector_type_get_num_units(self.toC());
+        return c.gcc_jit_vector_type.get_num_units(self.toC());
     }
     pub fn getElementType(self: *VectorType) *Type {
-        const c_type = c.gcc_jit_vector_type_get_element_type(self.toC());
+        const c_type = c.gcc_jit_vector_type.get_element_type(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
 } else opaque {};
 
 // Now enums!
-pub const StringOption = enum(c.enum_gcc_jit_str_option) {
-    program_name = c.GCC_JIT_STR_OPTION_PROGNAME,
+pub const StringOption = enum(c.gcc_jit_str_option.Type) {
+    program_name = c.gcc_jit_str_option.PROGNAME,
 };
-pub const IntOption = enum(c.enum_gcc_jit_int_option) {
-    optimization_level = c.GCC_JIT_INT_OPTION_OPTIMIZATION_LEVEL,
+pub const IntOption = enum(c.gcc_jit_int_option.Type) {
+    optimization_level = c.gcc_jit_int_option.OPTIMIZATION_LEVEL,
 };
-pub const BoolOption = enum(c.enum_gcc_jit_bool_option) {
-    debuginfo = c.GCC_JIT_BOOL_OPTION_DEBUGINFO,
-    dump_initial_tree = c.GCC_JIT_BOOL_OPTION_DUMP_INITIAL_TREE,
-    dump_initial_gimple = c.GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE,
-    dump_generated_code = c.GCC_JIT_BOOL_OPTION_DUMP_GENERATED_CODE,
-    dump_summary = c.GCC_JIT_BOOL_OPTION_DUMP_SUMMARY,
-    dump_everything = c.GCC_JIT_BOOL_OPTION_DUMP_EVERYTHING,
-    selfcheck_gc = c.GCC_JIT_BOOL_OPTION_SELFCHECK_GC,
-    keep_intermediates = c.GCC_JIT_BOOL_OPTION_KEEP_INTERMEDIATES,
+pub const BoolOption = enum(c.gcc_jit_bool_option.Type) {
+    debuginfo = c.gcc_jit_bool_option.DEBUGINFO,
+    dump_initial_tree = c.gcc_jit_bool_option.DUMP_INITIAL_TREE,
+    dump_initial_gimple = c.gcc_jit_bool_option.DUMP_INITIAL_GIMPLE,
+    dump_generated_code = c.gcc_jit_bool_option.DUMP_GENERATED_CODE,
+    dump_summary = c.gcc_jit_bool_option.DUMP_SUMMARY,
+    dump_everything = c.gcc_jit_bool_option.DUMP_EVERYTHING,
+    selfcheck_gc = c.gcc_jit_bool_option.SELFCHECK_GC,
+    keep_intermediates = c.gcc_jit_bool_option.KEEP_INTERMEDIATES,
 };
 
-pub const OutputKind = enum(c.enum_gcc_jit_output_kind) {
-    assembler = c.GCC_JIT_OUTPUT_KIND_ASSEMBLER,
-    object_file = c.GCC_JIT_OUTPUT_KIND_OBJECT_FILE,
-    dynamic_library = c.GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY,
-    executable = c.GCC_JIT_OUTPUT_KIND_EXECUTABLE,
+pub const OutputKind = enum(c.gcc_jit_output_kind.Type) {
+    assembler = c.gcc_jit_output_kind.ASSEMBLER,
+    object_file = c.gcc_jit_output_kind.OBJECT_FILE,
+    dynamic_library = c.gcc_jit_output_kind.DYNAMIC_LIBRARY,
+    executable = c.gcc_jit_output_kind.EXECUTABLE,
 };
 
 pub const Types = blk: {
-    const types_base_enum = enum(c.enum_gcc_jit_types) {
-        void = c.GCC_JIT_TYPE_VOID,
-        void_ptr = c.GCC_JIT_TYPE_VOID_PTR,
+    const types_base_enum = enum(c.gcc_jit_types.Type) {
+        void = c.gcc_jit_types.VOID,
+        void_ptr = c.gcc_jit_types.VOID_PTR,
 
-        bool = c.GCC_JIT_TYPE_BOOL,
+        bool = c.gcc_jit_types.BOOL,
 
-        char = c.GCC_JIT_TYPE_CHAR,
-        signed_char = c.GCC_JIT_TYPE_SIGNED_CHAR,
-        unsigned_char = c.GCC_JIT_TYPE_UNSIGNED_CHAR,
+        char = c.gcc_jit_types.CHAR,
+        signed_char = c.gcc_jit_types.SIGNED_CHAR,
+        unsigned_char = c.gcc_jit_types.UNSIGNED_CHAR,
 
-        short = c.GCC_JIT_TYPE_SHORT,
-        unsigned_short = c.GCC_JIT_TYPE_UNSIGNED_SHORT,
+        short = c.gcc_jit_types.SHORT,
+        unsigned_short = c.gcc_jit_types.UNSIGNED_SHORT,
 
-        int = c.GCC_JIT_TYPE_INT,
-        unsigned_int = c.GCC_JIT_TYPE_UNSIGNED_INT,
+        int = c.gcc_jit_types.INT,
+        unsigned_int = c.gcc_jit_types.UNSIGNED_INT,
 
-        long = c.GCC_JIT_TYPE_LONG,
-        unsigned_long = c.GCC_JIT_TYPE_UNSIGNED_LONG,
-        long_long = c.GCC_JIT_TYPE_LONG_LONG,
-        unsigned_long_long = c.GCC_JIT_TYPE_UNSIGNED_LONG_LONG,
+        long = c.gcc_jit_types.LONG,
+        unsigned_long = c.gcc_jit_types.UNSIGNED_LONG,
+        long_long = c.gcc_jit_types.LONG_LONG,
+        unsigned_long_long = c.gcc_jit_types.UNSIGNED_LONG_LONG,
 
-        float = c.GCC_JIT_TYPE_FLOAT,
-        double = c.GCC_JIT_TYPE_DOUBLE,
-        long_double = c.GCC_JIT_TYPE_LONG_DOUBLE,
+        float = c.gcc_jit_types.FLOAT,
+        double = c.gcc_jit_types.DOUBLE,
+        long_double = c.gcc_jit_types.LONG_DOUBLE,
 
-        const_char_ptr = c.GCC_JIT_TYPE_CONST_CHAR_PTR,
+        const_char_ptr = c.gcc_jit_types.CONST_CHAR_PTR,
 
         // c lib types
-        size_t = c.GCC_JIT_TYPE_SIZE_T,
-        file_ptr = c.GCC_JIT_TYPE_FILE_PTR,
+        size_t = c.gcc_jit_types.SIZE_T,
+        file_ptr = c.gcc_jit_types.FILE_PTR,
 
-        complex_float = c.GCC_JIT_TYPE_COMPLEX_FLOAT,
-        complex_double = c.GCC_JIT_TYPE_COMPLEX_DOUBLE,
-        complex_long_double = c.GCC_JIT_TYPE_COMPLEX_LONG_DOUBLE,
+        complex_float = c.gcc_jit_types.COMPLEX_FLOAT,
+        complex_double = c.gcc_jit_types.COMPLEX_DOUBLE,
+        complex_long_double = c.gcc_jit_types.COMPLEX_LONG_DOUBLE,
     };
     // ABI version 20
-    const abi_20_append_enum = if (options.abi_version >= 20) enum(c.enum_gcc_jit_types) {
-        uint8_t = c.GCC_JIT_TYPE_UINT8_T,
-        uint16_t = c.GCC_JIT_TYPE_UINT16_T,
-        uint32_t = c.GCC_JIT_TYPE_UINT32_T,
-        uint64_t = c.GCC_JIT_TYPE_UINT64_T,
-        uint128_t = c.GCC_JIT_TYPE_UINT128_T,
+    const abi_20_append_enum = if (options.abi_version >= 20) enum(c.gcc_jit_types.Type) {
+        uint8_t = c.gcc_jit_types.UINT8_T,
+        uint16_t = c.gcc_jit_types.UINT16_T,
+        uint32_t = c.gcc_jit_types.UINT32_T,
+        uint64_t = c.gcc_jit_types.UINT64_T,
+        uint128_t = c.gcc_jit_types.UINT128_T,
 
-        int8_t = c.GCC_JIT_TYPE_INT8_T,
-        int16_t = c.GCC_JIT_TYPE_INT16_T,
-        int32_t = c.GCC_JIT_TYPE_INT32_T,
-        int64_t = c.GCC_JIT_TYPE_INT64_T,
-        int128_t = c.GCC_JIT_TYPE_INT128_T,
-    } else enum(c.enum_gcc_jit_types) {};
+        int8_t = c.gcc_jit_types.INT8_T,
+        int16_t = c.gcc_jit_types.INT16_T,
+        int32_t = c.gcc_jit_types.INT32_T,
+        int64_t = c.gcc_jit_types.INT64_T,
+        int128_t = c.gcc_jit_types.INT128_T,
+    } else enum(c.gcc_jit_types.Type) {};
 
     const Types_typeInfo = ti: {
         var T = @typeInfo(types_base_enum);
@@ -1148,59 +1148,59 @@ pub const Types = blk: {
     break :blk @Type(Types_typeInfo);
 };
 
-pub const FunctionKind = enum(c.enum_gcc_jit_function_kind) {
-    exported = c.GCC_JIT_FUNCTION_EXPORTED,
-    internal = c.GCC_JIT_FUNCTION_INTERNAL,
-    imported = c.GCC_JIT_FUNCTION_IMPORTED,
-    always_inline = c.GCC_JIT_FUNCTION_ALWAYS_INLINE,
+pub const FunctionKind = enum(c.gcc_jit_function_kind.Type) {
+    exported = c.gcc_jit_function_kind.EXPORTED,
+    internal = c.gcc_jit_function_kind.INTERNAL,
+    imported = c.gcc_jit_function_kind.IMPORTED,
+    always_inline = c.gcc_jit_function_kind.ALWAYS_INLINE,
 };
 
-pub const ThreadLocalStorageModel = enum(c.enum_gcc_jit_tls_model) {
-    none = c.GCC_JIT_TLS_MODEL_NONE,
-    global_dynamic = c.GCC_JIT_TLS_MODEL_GLOBAL_DYNAMIC,
-    local_dynamic = c.GCC_JIT_TLS_MODEL_LOCAL_DYNAMIC,
-    initial_exec = c.GCC_JIT_TLS_MODEL_INITIAL_EXEC,
-    local_exec = c.GCC_JIT_TLS_MODEL_LOCAL_EXEC,
+pub const ThreadLocalStorageModel = enum(c.gcc_jit_tls_model.Type) {
+    none = c.gcc_jit_tls_model.NONE,
+    global_dynamic = c.gcc_jit_tls_model.GLOBAL_DYNAMIC,
+    local_dynamic = c.gcc_jit_tls_model.LOCAL_DYNAMIC,
+    initial_exec = c.gcc_jit_tls_model.INITIAL_EXEC,
+    local_exec = c.gcc_jit_tls_model.LOCAL_EXEC,
 };
 
-pub const GlobalKind = enum(c.enum_gcc_jit_global_kind) {
-    exported = c.GCC_JIT_GLOBAL_EXPORTED,
-    internal = c.GCC_JIT_GLOBAL_INTERNAL,
-    imported = c.GCC_JIT_GLOBAL_IMPORTED,
+pub const GlobalKind = enum(c.gcc_jit_global_kind.Type) {
+    exported = c.gcc_jit_global_kind.EXPORTED,
+    internal = c.gcc_jit_global_kind.INTERNAL,
+    imported = c.gcc_jit_global_kind.IMPORTED,
 };
 
-pub const UnaryUp = enum(c.enum_gcc_jit_unary_op) {
-    minus = c.GCC_JIT_UNARY_OP_MINUS,
-    bitwise_negate = c.GCC_JIT_UNARY_OP_BITWISE_NEGATE,
-    logical_negate = c.GCC_JIT_UNARY_OP_LOGICAL_NEGATE,
-    abs = c.GCC_JIT_UNARY_OP_ABS,
+pub const UnaryUp = enum(c.gcc_jit_unary_op.Type) {
+    minus = c.gcc_jit_unary_op.MINUS,
+    bitwise_negate = c.gcc_jit_unary_op.BITWISE_NEGATE,
+    logical_negate = c.gcc_jit_unary_op.LOGICAL_NEGATE,
+    abs = c.gcc_jit_unary_op.ABS,
 };
 
-pub const BinaryOp = enum(c.enum_gcc_jit_binary_op) {
-    plus = c.GCC_JIT_BINARY_OP_PLUS,
-    minus = c.GCC_JIT_BINARY_OP_MINUS,
-    mult = c.GCC_JIT_BINARY_OP_MULT,
-    divide = c.GCC_JIT_BINARY_OP_DIVIDE,
-    modulo = c.GCC_JIT_BINARY_OP_MODULO,
+pub const BinaryOp = enum(c.gcc_jit_binary_op.Type) {
+    plus = c.gcc_jit_binary_op.PLUS,
+    minus = c.gcc_jit_binary_op.MINUS,
+    mult = c.gcc_jit_binary_op.MULT,
+    divide = c.gcc_jit_binary_op.DIVIDE,
+    modulo = c.gcc_jit_binary_op.MODULO,
 
-    bitwise_and = c.GCC_JIT_BINARY_OP_BITWISE_AND,
-    bitwise_xor = c.GCC_JIT_BINARY_OP_BITWISE_XOR,
-    bitwise_or = c.GCC_JIT_BINARY_OP_BITWISE_OR,
+    bitwise_and = c.gcc_jit_binary_op.BITWISE_AND,
+    bitwise_xor = c.gcc_jit_binary_op.BITWISE_XOR,
+    bitwise_or = c.gcc_jit_binary_op.BITWISE_OR,
 
-    logical_and = c.GCC_JIT_BINARY_OP_LOGICAL_AND,
-    logical_or = c.GCC_JIT_BINARY_OP_LOGICAL_OR,
+    logical_and = c.gcc_jit_binary_op.LOGICAL_AND,
+    logical_or = c.gcc_jit_binary_op.LOGICAL_OR,
 
-    left_shift = c.GCC_JIT_BINARY_OP_LSHIFT,
-    right_shift = c.GCC_JIT_BINARY_OP_RSHIFT,
+    left_shift = c.gcc_jit_binary_op.LSHIFT,
+    right_shift = c.gcc_jit_binary_op.RSHIFT,
 };
 
-pub const Comparison = enum(c.enum_gcc_jit_comparison) {
-    equals = c.GCC_JIT_COMPARISON_EQ,
-    not_equals = c.GCC_JIT_COMPARISON_NE,
-    less_than = c.GCC_JIT_COMPARISON_LT,
-    less_than_or_equals = c.GCC_JIT_COMPARISON_LE,
-    greater_than = c.GCC_JIT_COMPARISON_GT,
-    greater_than_or_equals = c.GCC_JIT_COMPARISON_GE,
+pub const Comparison = enum(c.gcc_jit_comparison.Type) {
+    equals = c.gcc_jit_comparison.EQ,
+    not_equals = c.gcc_jit_comparison.NE,
+    less_than = c.gcc_jit_comparison.LT,
+    less_than_or_equals = c.gcc_jit_comparison.LE,
+    greater_than = c.gcc_jit_comparison.GT,
+    greater_than_or_equals = c.gcc_jit_comparison.GE,
 };
 
 test {

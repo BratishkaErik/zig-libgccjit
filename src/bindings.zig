@@ -1024,39 +1024,44 @@ pub usingnamespace if (options.abi_version >= 3) struct {
 } else struct {};
 
 pub usingnamespace if (options.abi_version >= 4) struct {
-    pub usingnamespace gcc_jit_timer;
     pub const gcc_jit_timer = opaque {
+        extern fn gcc_jit_timer_new() ?*gcc_jit_timer;
+        extern fn gcc_jit_timer_release(timer: *gcc_jit_timer) void;
+        extern fn gcc_jit_timer_push(timer: *gcc_jit_timer, item_name: [*:0]const u8) void;
+        extern fn gcc_jit_timer_pop(timer: *gcc_jit_timer, item_name: ?[*:0]const u8) void;
+        extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *std.c.FILE) void;
+
         /// Create a gcc_jit_timer instance, and start timing.
         ///
         /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub extern fn gcc_jit_timer_new() ?*gcc_jit_timer;
+        pub const new = gcc_jit_timer_new;
         /// Release a gcc_jit_timer instance.
         ///
         /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub extern fn gcc_jit_timer_release(timer: *gcc_jit_timer) void;
+        pub const release = gcc_jit_timer_release;
         /// Push the given item onto the timing stack.
         ///
         /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub extern fn gcc_jit_timer_push(timer: *gcc_jit_timer, item_name: [*:0]const u8) void;
+        pub const push = gcc_jit_timer_push;
         /// Pop the top item from the timing stack.
         ///
         /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub extern fn gcc_jit_timer_pop(timer: *gcc_jit_timer, item_name: ?[*:0]const u8) void;
+        pub const pop = gcc_jit_timer_pop;
         /// Print timing information to the given stream about activity since
         /// the timer was started.
         ///
         /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
         /// presence using
         ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub extern fn gcc_jit_timer_print(timer: *gcc_jit_timer, f_out: *std.c.FILE) void;
+        pub const print = gcc_jit_timer_print;
     };
 
     /// Get the timer associated with a context (if any).

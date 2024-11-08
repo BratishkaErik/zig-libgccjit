@@ -946,20 +946,20 @@ pub const Timer = if (options.abi_version >= 4) opaque {
     // Functions itself
     // 1
     pub fn new() error{NullTimer}!*Timer {
-        const c_timer = c.gcc_jit_timer_new();
+        const c_timer = c.gcc_jit_timer.new();
         return Timer.fromC(c_timer orelse return error.NullTimer);
     }
     pub fn release(self: *Timer) void {
-        c.gcc_jit_timer_release(self.toC());
+        c.gcc_jit_timer.release(self.toC());
     }
     pub fn push(self: *Timer, item_name: [:0]const u8) void {
-        c.gcc_jit_timer_push(self.toC(), item_name.ptr);
+        c.gcc_jit_timer.push(self.toC(), item_name.ptr);
     }
     pub fn pop(self: *Timer, item_name: ?[:0]const u8) void {
-        c.gcc_jit_timer_pop(self.toC(), if (item_name) |_item_name| _item_name.ptr else null);
+        c.gcc_jit_timer.pop(self.toC(), if (item_name) |_item_name| _item_name.ptr else null);
     }
     pub fn print(self: *Timer, f_out: *std.c.FILE) void {
-        c.gcc_jit_timer_print(self.toC(), f_out);
+        c.gcc_jit_timer.print(self.toC(), f_out);
     }
 } else opaque {};
 

@@ -258,7 +258,7 @@ pub const Context = opaque {
     // ABI version 3
     pub usingnamespace if (options.abi_version >= 3) struct {
         pub fn newCase(self: *Context, min_value: *Rvalue, max_value: *Rvalue, dest_block: *Block) error{NullCase}!*Case {
-            const c_case = c.gcc_jit_context_new_case(self.toC(), min_value.toC(), max_value.toC(), dest_block.toC());
+            const c_case = c.gcc_jit_context.new_case(self.toC(), min_value.toC(), max_value.toC(), dest_block.toC());
             return Case.fromC(c_case orelse return error.NullCase);
         }
     } else struct {};
@@ -706,7 +706,7 @@ pub const Block = opaque {
 
             const c_cases_slice: []*Case.corresponding_c_struct = @ptrCast(cases);
 
-            c.gcc_jit_block_end_with_switch(self.toC(), loc.toC(), expr.toC(), default_block.toC(), @intCast(c_cases_slice.len), c_cases_slice.ptr);
+            c.gcc_jit_block.end_with_switch(self.toC(), loc.toC(), expr.toC(), default_block.toC(), @intCast(c_cases_slice.len), c_cases_slice.ptr);
         }
     } else struct {};
 

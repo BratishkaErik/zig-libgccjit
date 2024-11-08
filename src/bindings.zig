@@ -324,6 +324,18 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
         pub const set_bool_allow_unreachable_blocks = gcc_jit_context_set_bool_allow_unreachable_blocks;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 3) struct {
+        extern fn gcc_jit_context_new_case(ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) ?*gcc_jit_case;
+
+        /// Create a new gcc_jit_case instance for use in a switch statement.
+        /// min_value and max_value must be constants of integer type.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
+        pub const new_case = gcc_jit_context_new_case;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -556,6 +568,47 @@ pub const gcc_jit_block = opaque {
     ///
     ///    return;
     pub const end_with_void_return = gcc_jit_block_end_with_void_return;
+
+    pub usingnamespace if (options.abi_version >= 3) struct {
+        extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: *gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void;
+
+        /// Terminate a block by adding evalation of an rvalue, then performing
+        /// a multiway branch.
+        ///
+        ///  This is roughly equivalent to this C code:
+        ///
+        ///   switch (expr)
+        ///     {
+        ///     default:
+        ///   goto default_block;
+        ///
+        ///     case C0.min_value ... C0.max_value:
+        ///   goto C0.dest_block;
+        ///
+        ///     case C1.min_value ... C1.max_value:
+        ///   goto C1.dest_block;
+        ///
+        ///     ...etc...
+        ///
+        ///     case C[N - 1].min_value ... C[N - 1].max_value:
+        ///   goto C[N - 1].dest_block;
+        ///   }
+        ///
+        /// block, expr, default_block and cases must all be non-NULL.
+        ///
+        /// expr must be of the same integer type as all of the min_value
+        /// and max_value within the cases.
+        ///
+        /// num_cases must be >= 0.
+        ///
+        /// The ranges of the cases must not overlap (or have duplicate
+        /// values).
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
+        pub const end_with_switch = gcc_jit_block_end_with_switch;
+    } else struct {};
 };
 
 /// A gcc_jit_rvalue is an expression within your code, with some type.
@@ -963,69 +1016,22 @@ pub const gcc_jit_comparison = struct {
     pub const GE: Type = 5;
 };
 
+/// A gcc_jit_case is for use when building multiway branches via
+/// gcc_jit_block_end_with_switch and represents a range of integer
+/// values (or an individual integer value) together with an associated
+/// destination block.
+pub const gcc_jit_case = if (options.abi_version >= 3) opaque {
+    extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
+
+    /// Upcasting from case to object.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
+    pub const as_object = gcc_jit_case_as_object;
+} else opaque {};
+
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 3) struct {
-    /// A gcc_jit_case is for use when building multiway branches via
-    /// gcc_jit_block_end_with_switch and represents a range of integer
-    /// values (or an individual integer value) together with an associated
-    /// destination block.
-    pub const gcc_jit_case = opaque {
-        extern fn gcc_jit_case_as_object(case_: *gcc_jit_case) ?*gcc_jit_object;
-
-        /// Upcasting from case to object.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
-        pub const as_object = gcc_jit_case_as_object;
-    };
-
-    /// Terminate a block by adding evalation of an rvalue, then performing
-    /// a multiway branch.
-    ///
-    ///  This is roughly equivalent to this C code:
-    ///
-    ///   switch (expr)
-    ///     {
-    ///     default:
-    ///   goto default_block;
-    ///
-    ///     case C0.min_value ... C0.max_value:
-    ///   goto C0.dest_block;
-    ///
-    ///     case C1.min_value ... C1.max_value:
-    ///   goto C1.dest_block;
-    ///
-    ///     ...etc...
-    ///
-    ///     case C[N - 1].min_value ... C[N - 1].max_value:
-    ///   goto C[N - 1].dest_block;
-    ///   }
-    ///
-    /// block, expr, default_block and cases must all be non-NULL.
-    ///
-    /// expr must be of the same integer type as all of the min_value
-    /// and max_value within the cases.
-    ///
-    /// num_cases must be >= 0.
-    ///
-    /// The ranges of the cases must not overlap (or have duplicate
-    /// values).
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
-    pub extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: *gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void;
-
-    /// Create a new gcc_jit_case instance for use in a switch statement.
-    /// min_value and max_value must be constants of integer type.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
-    pub extern fn gcc_jit_context_new_case(ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) ?*gcc_jit_case;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 4) struct {
     pub const gcc_jit_timer = opaque {

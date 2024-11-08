@@ -531,6 +531,13 @@ pub const Type = opaque {
             }
         }
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 25) struct {
+        pub fn getRestrict(self: *Type) *Type {
+            const c_type = c.gcc_jit_type.get_restrict(self.toC());
+            return Type.fromC(c_type.?);
+        }
+    } else struct {};
 };
 
 pub const Struct = opaque {

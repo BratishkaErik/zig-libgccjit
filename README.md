@@ -10,7 +10,7 @@ SPDX-License-Identifier: CC0-1.0
 
 This library contains wrapper (in [src/wrapper.zig](src/wrapper.zig)) and raw bindings (in [src/bindings.zig](src/bindings.zig)) for "gccjit" library, specifically C API "libgccjit.h".
 
-Raw bindings and wrapper covers ABI versions 0 to 24.
+Raw bindings and wrapper covers ABI versions 0 to 25.
 
 Currently tested with Zig `0.13.0` and `0.14.0-dev.2198+e5f5229fd`.
 

@@ -711,6 +711,16 @@ pub const gcc_jit_type = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
         pub const get_size = gcc_jit_type_get_size;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 25) struct {
+        extern fn gcc_jit_type_get_restrict(@"type": *gcc_jit_type) ?*gcc_jit_type;
+
+        /// Given type "T", get type "restrict T".
+        /// This API entrypoint was added in LIBGCCJIT_ABI_25; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_restrict
+        pub const get_restrict = gcc_jit_type_get_restrict;
+    } else struct {};
 };
 
 /// A gcc_jit_struct encapsulates a struct type, either one that we have

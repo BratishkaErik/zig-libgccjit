@@ -1055,10 +1055,10 @@ pub const VectorType = if (options.abi_version >= 16) opaque {
     // Functions itself
     // 1
     pub fn getNumUnits(self: *VectorType) usize {
-        return c.gcc_jit_vector_type_get_num_units(self.toC());
+        return c.gcc_jit_vector_type.get_num_units(self.toC());
     }
     pub fn getElementType(self: *VectorType) *Type {
-        const c_type = c.gcc_jit_vector_type_get_element_type(self.toC());
+        const c_type = c.gcc_jit_vector_type.get_element_type(self.toC());
         return Type.fromC(c_type orelse unreachable);
     }
 } else opaque {};

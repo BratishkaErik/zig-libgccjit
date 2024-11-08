@@ -1263,13 +1263,15 @@ pub usingnamespace if (options.abi_version >= 16) struct {
         pub const get_param_type = gcc_jit_function_type_get_param_type;
     };
 
-    pub usingnamespace gcc_jit_vector_type;
     /// A gcc_jit_vector_type encapsulates a vector type.
     pub const gcc_jit_vector_type = opaque {
+        extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
+        extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
+
         /// Given a vector type, return the number of units it contains.
-        pub extern fn gcc_jit_vector_type_get_num_units(vector_type: *gcc_jit_vector_type) usize;
+        pub const get_num_units = gcc_jit_vector_type_get_num_units;
         /// Given a vector type, return the type of its elements.
-        pub extern fn gcc_jit_vector_type_get_element_type(vector_type: *gcc_jit_vector_type) ?*gcc_jit_type;
+        pub const get_element_type = gcc_jit_vector_type_get_element_type;
     };
 
     /// Get the return type of a function.

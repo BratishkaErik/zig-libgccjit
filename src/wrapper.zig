@@ -741,12 +741,12 @@ pub const Rvalue = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Rvalue) *Object {
-        const c_object = c.gcc_jit_rvalue_as_object(self.toC());
+        const c_object = c.gcc_jit_rvalue.as_object(self.toC());
 
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn getType(self: *Rvalue) *Type {
-        const c_type = c.gcc_jit_rvalue_get_type(self.toC());
+        const c_type = c.gcc_jit_rvalue.get_type(self.toC());
 
         return Type.fromC(c_type orelse unreachable);
     }
@@ -754,15 +754,15 @@ pub const Rvalue = opaque {
     // 2
     /// self should be struct or union
     pub fn accessField(self: *Rvalue, loc: Location, field: *Field) *Rvalue {
-        const c_rvalue = c.gcc_jit_rvalue_access_field(self.toC(), loc.toC(), field.toC());
+        const c_rvalue = c.gcc_jit_rvalue.access_field(self.toC(), loc.toC(), field.toC());
         return Rvalue.fromC(c_rvalue orelse unreachable);
     }
     pub fn dereferenceField(self: *Rvalue, loc: Location, field: *Field) *Lvalue {
-        const c_lvalue = c.gcc_jit_rvalue_dereference_field(self.toC(), loc.toC(), field.toC());
+        const c_lvalue = c.gcc_jit_rvalue.dereference_field(self.toC(), loc.toC(), field.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
     pub fn dereference(self: *Rvalue, loc: Location) *Lvalue {
-        const c_lvalue = c.gcc_jit_rvalue_dereference(self.toC(), loc.toC());
+        const c_lvalue = c.gcc_jit_rvalue.dereference(self.toC(), loc.toC());
         return Lvalue.fromC(c_lvalue orelse unreachable);
     }
 

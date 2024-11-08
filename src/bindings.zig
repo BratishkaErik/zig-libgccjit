@@ -526,25 +526,31 @@ pub const gcc_jit_block = opaque {
     pub const end_with_void_return = gcc_jit_block_end_with_void_return;
 };
 
-pub usingnamespace gcc_jit_rvalue;
 /// A gcc_jit_rvalue is an expression within your code, with some type.
 pub const gcc_jit_rvalue = opaque {
+    extern fn gcc_jit_rvalue_as_object(rvalue: *gcc_jit_rvalue) ?*gcc_jit_object;
+    extern fn gcc_jit_rvalue_get_type(rvalue: *gcc_jit_rvalue) ?*gcc_jit_type;
+
+    extern fn gcc_jit_rvalue_access_field(struct_or_union: *gcc_jit_rvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_rvalue;
+    extern fn gcc_jit_rvalue_dereference_field(ptr: *gcc_jit_rvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_lvalue;
+    extern fn gcc_jit_rvalue_dereference(rvalue: *gcc_jit_rvalue, loc: ?*gcc_jit_location) ?*gcc_jit_lvalue;
+
     /// TODO
-    pub extern fn gcc_jit_rvalue_as_object(rvalue: *gcc_jit_rvalue) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_rvalue_as_object;
     /// TODO
-    pub extern fn gcc_jit_rvalue_get_type(rvalue: *gcc_jit_rvalue) ?*gcc_jit_type;
+    pub const get_type = gcc_jit_rvalue_get_type;
 
     /// Accessing a field of an rvalue of struct type, analogous to:
     ///    (EXPR).field
     /// in C.
-    pub extern fn gcc_jit_rvalue_access_field(struct_or_union: *gcc_jit_rvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_rvalue;
+    pub const access_field = gcc_jit_rvalue_access_field;
     /// Accessing a field of an rvalue of pointer type, analogous to:
     ///    (EXPR)->field
     /// in C, itself equivalent to (*EXPR).FIELD
-    pub extern fn gcc_jit_rvalue_dereference_field(ptr: *gcc_jit_rvalue, loc: ?*gcc_jit_location, field: *gcc_jit_field) ?*gcc_jit_lvalue;
+    pub const dereference_field = gcc_jit_rvalue_dereference_field;
     /// Dereferencing a pointer; analogous to:
     ///   *(EXPR)
-    pub extern fn gcc_jit_rvalue_dereference(rvalue: *gcc_jit_rvalue, loc: ?*gcc_jit_location) ?*gcc_jit_lvalue;
+    pub const dereference = gcc_jit_rvalue_dereference;
 };
 
 pub usingnamespace gcc_jit_lvalue;

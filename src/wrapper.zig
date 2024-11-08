@@ -861,7 +861,7 @@ pub const GlobalLvalue = opaque {
     // ABI version 17
     pub usingnamespace if (options.abi_version >= 17) struct {
         pub fn setThreadLocalStorageModel(self: *GlobalLvalue, model: ThreadLocalStorageModel) void {
-            c.gcc_jit_lvalue_set_tls_model(self.toC(), @intFromEnum(model));
+            c.gcc_jit_lvalue.set_tls_model(self.toC(), @intFromEnum(model));
         }
     } else struct {};
 

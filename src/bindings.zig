@@ -874,6 +874,18 @@ pub const gcc_jit_lvalue = opaque {
     ///   &(EXPR)
     /// in C.
     pub const get_address = gcc_jit_lvalue_get_address;
+
+    pub usingnamespace if (options.abi_version >= 17) struct {
+        extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: gcc_jit_tls_model.Type) void;
+
+        /// Set the thread-local storage model of a global variable
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_17; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model
+        /// TODO lvalue should be global
+        pub const set_tls_model = gcc_jit_lvalue_set_tls_model;
+    } else struct {};
 };
 
 /// A gcc_jit_param is a function parameter, used when creating a
@@ -1360,16 +1372,6 @@ pub const gcc_jit_vector_type = if (options.abi_version >= 16) opaque {
     /// Given a vector type, return the type of its elements.
     pub const get_element_type = gcc_jit_vector_type_get_element_type;
 } else opaque {};
-
-pub usingnamespace if (options.abi_version >= 17) struct {
-    /// Set the thread-local storage model of a global variable
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_17; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model
-    /// TODO lvalue should be global
-    pub extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: gcc_jit_tls_model.Type) void;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 18) struct {
     /// Set the link section of a global variable; analogous to:

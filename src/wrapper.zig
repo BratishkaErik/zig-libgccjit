@@ -1141,8 +1141,13 @@ pub const Types = blk: {
 
     const Types_typeInfo = ti: {
         var T = @typeInfo(types_base_enum);
-        T.Enum.fields = (T.Enum.fields ++ @typeInfo(abi_20_append_enum).Enum.fields);
-        break :ti T;
+        if (@hasField(std.builtin.Type, "Enum")) {
+            T.Enum.fields = (T.Enum.fields ++ @typeInfo(abi_20_append_enum).Enum.fields);
+            break :ti T;
+        } else {
+            T.@"enum".fields = (T.@"enum".fields ++ @typeInfo(abi_20_append_enum).@"enum".fields);
+            break :ti T;
+        }
     };
 
     break :blk @Type(Types_typeInfo);

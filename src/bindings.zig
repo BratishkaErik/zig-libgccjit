@@ -425,7 +425,6 @@ pub const gcc_jit_function = opaque {
     pub const new_local = gcc_jit_function_new_local;
 };
 
-pub usingnamespace gcc_jit_block;
 /// A gcc_jit_block encapsulates a "basic block" of statements within a
 /// function (i.e. with one entry point and one exit point).
 ///
@@ -443,10 +442,22 @@ pub usingnamespace gcc_jit_block;
 /// It's OK to have more than one "return" from a function (i.e. multiple
 /// blocks that terminate by returning).
 pub const gcc_jit_block = opaque {
+    extern fn gcc_jit_block_as_object(block: *gcc_jit_block) ?*gcc_jit_object;
+    extern fn gcc_jit_block_get_function(block: *gcc_jit_block) ?*gcc_jit_function;
+
+    extern fn gcc_jit_block_add_eval(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
+    extern fn gcc_jit_block_add_assignment(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, rvalue: *gcc_jit_rvalue) void;
+    extern fn gcc_jit_block_add_assignment_op(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, op: enum_gcc_jit_binary_op, rvalue: *gcc_jit_rvalue) void;
+    extern fn gcc_jit_block_add_comment(block: *gcc_jit_block, loc: ?*gcc_jit_location, text: [*:0]const u8) void;
+    extern fn gcc_jit_block_end_with_conditional(block: *gcc_jit_block, loc: ?*gcc_jit_location, boolval: *gcc_jit_rvalue, on_true: *gcc_jit_block, on_false: *gcc_jit_block) void;
+    extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void;
+    extern fn gcc_jit_block_end_with_return(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
+    extern fn gcc_jit_block_end_with_void_return(block: *gcc_jit_block, loc: ?*gcc_jit_location) void;
+
     /// Upcasting from block to object.
-    pub extern fn gcc_jit_block_as_object(block: *gcc_jit_block) ?*gcc_jit_object;
+    pub const as_object = gcc_jit_block_as_object;
     /// Which function is this block within?
-    pub extern fn gcc_jit_block_get_function(block: *gcc_jit_block) ?*gcc_jit_function;
+    pub const get_function = gcc_jit_block_get_function;
 
     /// Add evaluation of an rvalue, discarding the result
     /// (e.g. a function call that "returns" void).
@@ -454,14 +465,14 @@ pub const gcc_jit_block = opaque {
     /// This is equivalent to this C code:
     ///
     ///   (void)expression;
-    pub extern fn gcc_jit_block_add_eval(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
+    pub const add_eval = gcc_jit_block_add_eval;
     /// Add evaluation of an rvalue, assigning the result to the given
     /// lvalue.
     ///
     /// This is roughly equivalent to this C code:
     ///
     ///   lvalue = rvalue;
-    pub extern fn gcc_jit_block_add_assignment(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, rvalue: *gcc_jit_rvalue) void;
+    pub const add_assignment = gcc_jit_block_add_assignment;
     /// Add evaluation of an rvalue, using the result to modify an
     /// lvalue.
     ///
@@ -471,7 +482,7 @@ pub const gcc_jit_block = opaque {
     ///   lvalue *= rvalue;
     ///   lvalue /= rvalue;
     /// etc
-    pub extern fn gcc_jit_block_add_assignment_op(block: *gcc_jit_block, loc: ?*gcc_jit_location, lvalue: *gcc_jit_lvalue, op: enum_gcc_jit_binary_op, rvalue: *gcc_jit_rvalue) void;
+    pub const add_assignment_op = gcc_jit_block_add_assignment_op;
     /// Add a no-op textual comment to the internal representation of the
     /// code.  It will be optimized away, but will be visible in the dumps
     /// seen via
@@ -480,7 +491,7 @@ pub const gcc_jit_block = opaque {
     ///   GCC_JIT_BOOL_OPTION_DUMP_INITIAL_GIMPLE,
     /// and thus may be of use when debugging how your project's internal
     /// representation gets converted to the libgccjit IR.
-    pub extern fn gcc_jit_block_add_comment(block: *gcc_jit_block, loc: ?*gcc_jit_location, text: [*:0]const u8) void;
+    pub const add_comment = gcc_jit_block_add_comment;
     /// Terminate a block by adding evaluation of an rvalue, branching on the
     /// result to the appropriate successor block.
     ///
@@ -492,27 +503,27 @@ pub const gcc_jit_block = opaque {
     ///     goto on_false;
     ///
     /// block, boolval, on_true, and on_false must be non-NULL.
-    pub extern fn gcc_jit_block_end_with_conditional(block: *gcc_jit_block, loc: ?*gcc_jit_location, boolval: *gcc_jit_rvalue, on_true: *gcc_jit_block, on_false: *gcc_jit_block) void;
+    pub const end_with_conditional = gcc_jit_block_end_with_conditional;
     /// Terminate a block by adding a jump to the given target block.
     ///
     /// This is roughly equivalent to this C code:
     ///
     ///    goto target;
     /// TODO should be in same function
-    pub extern fn gcc_jit_block_end_with_jump(block: *gcc_jit_block, loc: ?*gcc_jit_location, target: *gcc_jit_block) void;
+    pub const end_with_jump = gcc_jit_block_end_with_jump;
     /// Terminate a block by adding evaluation of an rvalue, returning the value.
     ///
     /// This is roughly equivalent to this C code:
     ///
     ///    return expression;
-    pub extern fn gcc_jit_block_end_with_return(block: *gcc_jit_block, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue) void;
+    pub const end_with_return = gcc_jit_block_end_with_return;
     /// Terminate a block by adding a valueless return, for use within a function
     /// with "void" return type.
     ///
     /// This is equivalent to this C code:
     ///
     ///    return;
-    pub extern fn gcc_jit_block_end_with_void_return(block: *gcc_jit_block, loc: ?*gcc_jit_location) void;
+    pub const end_with_void_return = gcc_jit_block_end_with_void_return;
 };
 
 pub usingnamespace gcc_jit_rvalue;

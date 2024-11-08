@@ -665,38 +665,38 @@ pub const Block = opaque {
     // Functions itself
     // 1
     pub fn asObject(self: *Block) *Object {
-        const c_object = c.gcc_jit_block_as_object(self.toC());
+        const c_object = c.gcc_jit_block.as_object(self.toC());
         return Object.fromC(c_object orelse unreachable);
     }
     pub fn getFunction(self: *Block) *Function {
-        const c_function = c.gcc_jit_block_get_function(self.toC());
+        const c_function = c.gcc_jit_block.get_function(self.toC());
         return Function.fromC(c_function orelse unreachable);
     }
 
     // 2
     pub fn addEval(self: *Block, loc: Location, rvalue: *Rvalue) void {
-        c.gcc_jit_block_add_eval(self.toC(), loc.toC(), rvalue.toC());
+        c.gcc_jit_block.add_eval(self.toC(), loc.toC(), rvalue.toC());
     }
     pub fn addAssignment(self: *Block, loc: Location, lvalue: *Lvalue, rvalue: *Rvalue) void {
-        c.gcc_jit_block_add_assignment(self.toC(), loc.toC(), lvalue.toC(), rvalue.toC());
+        c.gcc_jit_block.add_assignment(self.toC(), loc.toC(), lvalue.toC(), rvalue.toC());
     }
     pub fn addAssignmentOp(self: *Block, loc: Location, lvalue: *Lvalue, op: BinaryOp, rvalue: *Rvalue) void {
-        c.gcc_jit_block_add_assignment_op(self.toC(), loc.toC(), lvalue.toC(), @intFromEnum(op), rvalue.toC());
+        c.gcc_jit_block.add_assignment_op(self.toC(), loc.toC(), lvalue.toC(), @intFromEnum(op), rvalue.toC());
     }
     pub fn addComment(self: *Block, loc: Location, text: [:0]const u8) void {
-        c.gcc_jit_block_add_comment(self.toC(), loc.toC(), text.ptr);
+        c.gcc_jit_block.add_comment(self.toC(), loc.toC(), text.ptr);
     }
     pub fn endWithConditional(self: *Block, loc: Location, boolval: *Rvalue, on_true: *Block, on_false: *Block) void {
-        c.gcc_jit_block_end_with_conditional(self.toC(), loc.toC(), boolval.toC(), on_true.toC(), on_false.toC());
+        c.gcc_jit_block.end_with_conditional(self.toC(), loc.toC(), boolval.toC(), on_true.toC(), on_false.toC());
     }
     pub fn endWithJump(self: *Block, loc: Location, target: *Block) void {
-        c.gcc_jit_block_end_with_jump(self.toC(), loc.toC(), target.toC());
+        c.gcc_jit_block.end_with_jump(self.toC(), loc.toC(), target.toC());
     }
     pub fn endWithReturn(self: *Block, loc: Location, rvalue: *Rvalue) void {
-        c.gcc_jit_block_end_with_return(self.toC(), loc.toC(), rvalue.toC());
+        c.gcc_jit_block.end_with_return(self.toC(), loc.toC(), rvalue.toC());
     }
     pub fn endWithVoidReturn(self: *Block, loc: Location) void {
-        c.gcc_jit_block_end_with_void_return(self.toC(), loc.toC());
+        c.gcc_jit_block.end_with_void_return(self.toC(), loc.toC());
     }
 
     // ABI version 3

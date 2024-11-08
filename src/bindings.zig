@@ -35,7 +35,7 @@ pub const gcc_jit_context = opaque {
 
     extern fn gcc_jit_context_compile(ctxt: *gcc_jit_context) ?*gcc_jit_result;
 
-    extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: enum_gcc_jit_output_kind, output_path: [*:0]const u8) void;
+    extern fn gcc_jit_context_compile_to_file(ctxt: *gcc_jit_context, output_kind: gcc_jit_output_kind.Type, output_path: [*:0]const u8) void;
     extern fn gcc_jit_context_dump_to_file(ctxt: *gcc_jit_context, path: [*:0]const u8, update_locations: c_int) void;
 
     extern fn gcc_jit_context_set_logfile(ctxt: *gcc_jit_context, logfile: ?*std.c.FILE, flags: c_int, verbosity: c_int) void;
@@ -674,15 +674,18 @@ pub const gcc_jit_bool_option = struct {
 
 /// Kinds of ahead-of-time compilation, for use with
 /// gcc_jit_context_compile_to_file.
-pub const enum_gcc_jit_output_kind = c_uint;
-/// Compile the context to an assembler file.
-pub const GCC_JIT_OUTPUT_KIND_ASSEMBLER: enum_gcc_jit_output_kind = 0;
-/// Compile the context to an object file.
-pub const GCC_JIT_OUTPUT_KIND_OBJECT_FILE: enum_gcc_jit_output_kind = 1;
-/// Compile the context to a dynamic library.
-pub const GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY: enum_gcc_jit_output_kind = 2;
-/// Compile the context to an executable.
-pub const GCC_JIT_OUTPUT_KIND_EXECUTABLE: enum_gcc_jit_output_kind = 3;
+pub const gcc_jit_output_kind = struct {
+    pub const Type = c_uint;
+
+    /// Compile the context to an assembler file.
+    pub const ASSEMBLER: Type = 0;
+    /// Compile the context to an object file.
+    pub const OBJECT_FILE: Type = 1;
+    /// Compile the context to a dynamic library.
+    pub const DYNAMIC_LIBRARY: Type = 2;
+    /// Compile the context to an executable.
+    pub const EXECUTABLE: Type = 3;
+};
 
 /// Access to specific types.
 pub const enum_gcc_jit_types = c_uint;

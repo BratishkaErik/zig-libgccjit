@@ -1081,11 +1081,11 @@ pub const BoolOption = enum(c.gcc_jit_bool_option.Type) {
     keep_intermediates = c.gcc_jit_bool_option.KEEP_INTERMEDIATES,
 };
 
-pub const OutputKind = enum(c.enum_gcc_jit_output_kind) {
-    assembler = c.GCC_JIT_OUTPUT_KIND_ASSEMBLER,
-    object_file = c.GCC_JIT_OUTPUT_KIND_OBJECT_FILE,
-    dynamic_library = c.GCC_JIT_OUTPUT_KIND_DYNAMIC_LIBRARY,
-    executable = c.GCC_JIT_OUTPUT_KIND_EXECUTABLE,
+pub const OutputKind = enum(c.gcc_jit_output_kind.Type) {
+    assembler = c.gcc_jit_output_kind.ASSEMBLER,
+    object_file = c.gcc_jit_output_kind.OBJECT_FILE,
+    dynamic_library = c.gcc_jit_output_kind.DYNAMIC_LIBRARY,
+    executable = c.gcc_jit_output_kind.EXECUTABLE,
 };
 
 pub const Types = blk: {

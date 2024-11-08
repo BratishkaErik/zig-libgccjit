@@ -302,7 +302,7 @@ pub const Context = opaque {
         pub fn newBitfield(self: *Context, loc: Location, bitfield_type: *Type, width: c_int, name: [:0]const u8) *Field {
             std.debug.assert(width > 0);
 
-            const c_field = c.gcc_jit_context_new_bitfield(self.toC(), loc.toC(), bitfield_type.toC(), width, name.ptr);
+            const c_field = c.gcc_jit_context.new_bitfield(self.toC(), loc.toC(), bitfield_type.toC(), width, name.ptr);
             return Field.fromC(c_field orelse unreachable);
         }
     } else struct {};

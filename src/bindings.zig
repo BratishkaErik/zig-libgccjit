@@ -404,6 +404,18 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
         pub const add_driver_option = gcc_jit_context_add_driver_option;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 12) struct {
+        extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field;
+
+        /// Create a bit field, for use within a struct or union.
+        ///
+        /// This API entrypoint was added in LIBGCCJIT_ABI_12; you can test for its
+        /// presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitfield
+        /// TODO type is int or bool, width should be positive, known size of type
+        pub const new_bitfield = gcc_jit_context_new_bitfield;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -1193,16 +1205,6 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
 } else opaque {};
 
 // ABI versions
-
-pub usingnamespace if (options.abi_version >= 12) struct {
-    /// Create a bit field, for use within a struct or union.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_12; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitfield
-    /// TODO type is int or bool, width should be positive, known size of type
-    pub extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field;
-} else struct {};
 
 pub usingnamespace if (options.abi_version >= 13) struct {
     pub extern fn gcc_jit_version_major() c_int;

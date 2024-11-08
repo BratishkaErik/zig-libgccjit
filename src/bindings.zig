@@ -373,15 +373,17 @@ pub const gcc_jit_type = opaque {
     pub const get_volatile = gcc_jit_type_get_volatile;
 };
 
-pub usingnamespace gcc_jit_struct;
 /// A gcc_jit_struct encapsulates a struct type, either one that we have
 /// the layout for, or an opaque type.
 pub const gcc_jit_struct = opaque {
+    extern fn gcc_jit_struct_as_type(struct_type: *gcc_jit_struct) ?*gcc_jit_type;
+    extern fn gcc_jit_struct_set_fields(struct_type: *gcc_jit_struct, loc: ?*gcc_jit_location, num_fields: c_int, fields: [*]*gcc_jit_field) void;
+
     /// Upcast a struct to a type.
-    pub extern fn gcc_jit_struct_as_type(struct_type: *gcc_jit_struct) ?*gcc_jit_type;
+    pub const as_type = gcc_jit_struct_as_type;
     /// Populating the fields of a formerly-opaque struct type.
     /// This can only be called once on a given struct type.
-    pub extern fn gcc_jit_struct_set_fields(struct_type: *gcc_jit_struct, loc: ?*gcc_jit_location, num_fields: c_int, fields: [*]*gcc_jit_field) void;
+    pub const set_fields = gcc_jit_struct_set_fields;
 };
 
 pub usingnamespace gcc_jit_field;

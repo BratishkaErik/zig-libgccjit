@@ -548,14 +548,14 @@ pub const Struct = opaque {
     // Functions itself
     // 1
     pub fn asType(self: *Struct) *Type {
-        return Type.fromC(c.gcc_jit_struct_as_type(self.toC()) orelse unreachable);
+        return Type.fromC(c.gcc_jit_struct.as_type(self.toC()) orelse unreachable);
     }
     pub fn setFields(self: *Struct, loc: Location, fields: []*Field) void {
         std.debug.assert(fields.len < std.math.maxInt(c_int));
 
         const c_fields_slice: []*Field.corresponding_c_struct = @ptrCast(fields);
 
-        c.gcc_jit_struct_set_fields(self.toC(), loc.toC(), @intCast(c_fields_slice.len), c_fields_slice.ptr);
+        c.gcc_jit_struct.set_fields(self.toC(), loc.toC(), @intCast(c_fields_slice.len), c_fields_slice.ptr);
     }
 
     // ABI version 16

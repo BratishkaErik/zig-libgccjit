@@ -577,6 +577,23 @@ pub const gcc_jit_context = opaque {
         ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_sizeof
         pub const new_sizeof = gcc_jit_context_new_sizeof;
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 28) struct {
+        extern fn gcc_jit_context_new_alignof(ctxt: *gcc_jit_context, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
+
+        /// Generate an rvalue that is equal to the alignment of `type`.
+        /// The parameter `type` must be non-NULL.
+        ///
+        /// This is equivalent to this C code:
+        /// ```c
+        /// _Alignof (type)
+        /// ```
+        ///
+        /// This entrypoint was added in LIBGCCJIT_ABI_28; you can test for
+        /// its presence using
+        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_alignof
+        pub const new_alignof = gcc_jit_context_new_alignof;
+    } else struct {};
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.

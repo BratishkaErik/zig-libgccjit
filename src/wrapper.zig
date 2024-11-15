@@ -354,6 +354,13 @@ pub const Context = opaque {
             return Rvalue.fromC(c_rvalue.?);
         }
     } else struct {};
+
+    pub usingnamespace if (options.abi_version >= 28) struct {
+        pub fn newAlignOf(self: *Context, @"type": *Type) *Rvalue {
+            const c_rvalue = c.gcc_jit_context.new_alignof(self.toC(), @"type".toC());
+            return Rvalue.fromC(c_rvalue.?);
+        }
+    } else struct {};
 };
 
 pub const Result = opaque {

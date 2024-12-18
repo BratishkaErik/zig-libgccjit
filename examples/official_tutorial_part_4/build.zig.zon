@@ -3,15 +3,16 @@
 // SPDX-License-Identifier: CC0-1.0
 
 .{
-    .name = "official_tutorial_part_4",
+    .name = .official_tutorial_part_4,
     .description = "Ported libgccjit tutorial from official site",
     .version = "0.0.0",
+    .fingerprint = 0x779c4bf73146a30d,
 
     // Not checked by Zig yet...
-    .minimum_zig_version = "0.13.0",
+    .minimum_zig_version = "0.14.0",
 
     .dependencies = .{
-        .@"zig-libgccjit" = .{
+        .zig_libgccjit = .{
             .path = "../../",
         },
     },

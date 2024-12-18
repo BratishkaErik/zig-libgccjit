@@ -44,14 +44,7 @@ pub fn build(b: *std.Build) void {
         },
     });
 
-    const main_tests = b.addTest(.{
-        .root_source_file = mod_wrapper.root_source_file.?,
-        .target = target,
-        .optimize = optimize,
-    });
-    main_tests.root_module.addImport("options", options_mod);
-    main_tests.root_module.addImport("raw_bindings", mod_raw_bindings);
-
+    const main_tests = b.addTest(.{ .root_module = mod_wrapper });
     const run_main_tests = b.addRunArtifact(main_tests);
 
     const test_step = b.step("test", "Run library tests");

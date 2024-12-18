@@ -12,7 +12,7 @@ This library contains wrapper (in [src/wrapper.zig](src/wrapper.zig)) and raw bi
 
 Raw bindings and wrapper covers ABI versions 0 to 28.
 
-Currently tested with Zig `0.13.0` and `0.14.0-dev.2198+e5f5229fd`.
+Currently tested with Zig `0.14.0`.
 
 ## Adding to your project
 
@@ -25,7 +25,7 @@ zig fetch --save 'git+https://git.sr.ht/~bratishkaerik/zig-libgccjit#main'
 
 Then import dependency in your build.zig:
 ```zig
-const dep_zig_libgccjit = b.dependency("zig-libgccjit", .{
+const dep_zig_libgccjit = b.dependency("zig_libgccjit", .{
     .target = target,
     .optimize = optimize,
 });
@@ -39,7 +39,7 @@ const mod_gccjit_wrapper = dep_zig_libgccjit.module("wrapper");
 // ...
 // You can replace "gccjit" here with any name that you want to
 // use in your "@import" statement.
-exe.root_module.addImport("gccjit", mod_gccjit_wrapper);
+main_mod.addImport("gccjit", mod_gccjit_wrapper);
 ```
 
 In your program:
@@ -54,7 +54,7 @@ _ = try gccjit.Context.acquire();
 const mod_gccjit_raw_bindings = dep_zig_libgccjit.module("raw_bindings");
 
 // ...
-exe.root_module.addImport("gccjit_raw", mod_gccjit_raw_bindings);
+main_mod.addImport("gccjit_raw", mod_gccjit_raw_bindings);
 ```
 
 In your program:
@@ -109,7 +109,7 @@ I think that options (2) and (3) requires your final binary to be distributed no
 since binary will be considered "derivative work" of "libgccjit" (and this library, if you are using this).
 
 BUT if you **fully omit** "libgccjit" library (and this library, if you are using this) from your program by using option (1),
-final binary can be distributed under your license, not neccessarily under "GNU GPL version 3 or later",
+final binary can be distributed under your license, not neccessarily under "GNU GPL version 3 or later"
 because your binary in this scenario is not a derivative work.
 
 ### GNU GPL FAQ links

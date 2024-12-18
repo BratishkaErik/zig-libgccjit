@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: CC0-1.0
 
 .{
-    .name = "zig-libgccjit",
+    .name = .zig_libgccjit,
     .description = "Wrapper and raw bindings for libgccjit.h",
     .version = "0.0.0",
+    .fingerprint = 0x26e981848f113479,
 
     // Not checked by Zig yet...
-    .minimum_zig_version = "0.13.0",
+    .minimum_zig_version = "0.14.0",
 
     .paths = .{
         "build.zig",

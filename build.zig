@@ -25,7 +25,6 @@ pub fn build(b: *std.Build) void {
             },
         },
     });
-    mod_raw_bindings.addLibraryPath(.{ .cwd_relative = "/usr/lib/gcc/x86_64-pc-linux-gnu/13/" });
     mod_raw_bindings.linkSystemLibrary("gccjit", .{});
 
     const mod_wrapper = b.addModule("wrapper", .{

@@ -31,6 +31,16 @@ const dep_zig_libgccjit = b.dependency("zig_libgccjit", .{
 });
 ```
 
+> NOTE:
+> You would probably also need to add search path for your
+> project, because `gccjit` is usually found in non-standard location.
+> You can add it from `build.zig`, or command-line using `--search-prefix`:
+```zig
+const mod_gccjit = ...; // See in sections below
+const gcc_path: std.Build.LazyPath = .{ .cwd_relative = "/usr/lib/gcc/x86_64-pc-linux-gnu/14/" };
+mod_gccjit.addLibraryPath(gcc_path);
+```
+
 ### Wrapper module
 
 ```zig

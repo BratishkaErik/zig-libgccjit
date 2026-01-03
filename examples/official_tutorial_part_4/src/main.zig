@@ -35,7 +35,7 @@ const std = @import("std");
 const GccJit = @import("gccjit");
 
 // Functions are compiled to this function ptr type.
-const toyvm_compiled_code = *const fn (c_int) callconv(.C) c_int;
+const toyvm_compiled_code = *const fn (c_int) callconv(.c) c_int;
 
 const opcode = enum {
     // Ops taking no operand.
@@ -138,8 +138,16 @@ fn get_function_name(allocator: std.mem.Allocator, _filename: []const u8) ![:0]c
 
 /// Caller owns result.
 fn toyvm_function_parse(allocator: std.mem.Allocator, filename: [:0]const u8, name: []const u8) !*toyvm_function {
-    const stdout = std.io.getStdOut().writer();
-    const stderr = std.io.getStdErr().writer();
+    var stdout_buffer: [1024]u8 = undefined;
+    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
+    const stdout = &stdout_writer.interface;
+    defer stdout.flush() catch {};
+
+    var stderr_buffer: [256]u8 = undefined;
+    var stderr_writer = std.fs.File.stderr().writer(&stderr_buffer);
+    const stderr = &stderr_writer.interface;
+    defer stderr.flush() catch {};
+
     const cwd = std.fs.cwd();
 
     var linenum: c_int = 0;
@@ -154,8 +162,24 @@ fn toyvm_function_parse(allocator: std.mem.Allocator, filename: [:0]const u8, na
     @"fn".fn_filename = filename;
 
     // Read the lines of the file.
-    while (try f.reader().readUntilDelimiterOrEofAlloc(allocator, '\n', 100_000)) |line| {
-        defer allocator.free(line);
+    var file_buffer: [4096]u8 = undefined;
+    var file_reader = f.reader(&file_buffer);
+
+    var line_allocating: std.Io.Writer.Allocating = try .initCapacity(allocator, 100);
+    defer line_allocating.deinit();
+    const line_writer = &line_allocating.writer;
+
+    while (true) {
+        defer line_allocating.clearRetainingCapacity();
+
+        _ = file_reader.interface.streamDelimiter(line_writer, '\n') catch |err| switch (err) {
+            error.EndOfStream => break,
+            else => return err,
+        };
+
+        const line = line_allocating.written();
+        file_reader.interface.toss(1); // Skip the delimiter
+
         // Note that this is a terrible parser, but it avoids the need to
         // bring in lex/yacc as a dependency.
         linenum += 1;
@@ -698,10 +722,17 @@ fn toyvm_function_compile(allocator: std.mem.Allocator, @"fn": *toyvm_function) 
 }
 
 pub fn main() !u8 {
-    const stdout = std.io.getStdOut().writer();
-    const stderr = std.io.getStdErr().writer();
+    var stdout_buffer: [1024]u8 = undefined;
+    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
+    const stdout = &stdout_writer.interface;
+    defer stdout.flush() catch {};
 
-    var gpa = std.heap.GeneralPurposeAllocator(.{}){};
+    var stderr_buffer: [256]u8 = undefined;
+    var stderr_writer = std.fs.File.stderr().writer(&stderr_buffer);
+    const stderr = &stderr_writer.interface;
+    defer stderr.flush() catch {};
+
+    var gpa: std.heap.GeneralPurposeAllocator(.{}) = .{};
     const allocator = gpa.allocator();
     defer _ = gpa.deinit();
 

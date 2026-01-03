@@ -40,7 +40,7 @@ fn create_code(ctxt: *GccJit.Context) void {
     // }
 
     // C-in-Zig form:
-    // fn square(i: c_int) callconv(.C) c_int {
+    // fn square(i: c_int) callconv(.c) c_int {
     //     return i * i;
     // }
 
@@ -56,8 +56,15 @@ fn create_code(ctxt: *GccJit.Context) void {
 }
 
 pub fn main() !u8 {
-    const stdout = std.io.getStdOut().writer();
-    const stderr = std.io.getStdErr().writer();
+    var stdout_buffer: [256]u8 = undefined;
+    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
+    const stdout = &stdout_writer.interface;
+    defer stdout.flush() catch {};
+
+    var stderr_buffer: [256]u8 = undefined;
+    var stderr_writer = std.fs.File.stderr().writer(&stderr_buffer);
+    const stderr = &stderr_writer.interface;
+    defer stderr.flush() catch {};
 
     // Get a "context" object for working with the library.
     const ctxt = GccJit.Context.acquire() catch {
@@ -88,7 +95,7 @@ pub fn main() !u8 {
         return 0;
     };
 
-    const fn_type = *const fn (c_int) callconv(.C) c_int;
+    const fn_type = *const fn (c_int) callconv(.c) c_int;
     const square: fn_type = @ptrCast(fn_ptr);
     try stdout.print("result: {}\n", .{square(5)});
 

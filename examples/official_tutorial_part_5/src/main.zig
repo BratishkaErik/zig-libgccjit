@@ -62,8 +62,7 @@ const bf_compiler = struct {
 
 /// Bail out, with a message on stderr.
 fn fatal_error(bfc: *const bf_compiler, msg: [:0]const u8) noreturn {
-    std.io.getStdErr().writer().print("{s}:{}:{}: {s}", .{ bfc.filename, bfc.line, bfc.column, msg }) catch unreachable;
-    std.process.abort();
+    std.debug.panic("{s}:{}:{}: {s}", .{ bfc.filename, bfc.line, bfc.column, msg });
 }
 
 /// Get "data_cells[idx]" as an lvalue.
@@ -213,9 +212,13 @@ fn bf_compile(filename: [:0]const u8) *GccJit.Context {
 
     bfc.num_open_parens = 0;
 
-    while (f_in.reader().readByte()) |ch| {
+    var read_buffer: [4096]u8 = undefined;
+    var file_reader = f_in.reader(&read_buffer);
+
+    while (true) {
+        const ch = file_reader.interface.takeByte() catch break;
         bf_compile_char(&bfc, ch);
-    } else |_| {}
+    }
 
     bfc.curblock.endWithReturn(.no_location, bfc.int_zero);
 
@@ -224,7 +227,10 @@ fn bf_compile(filename: [:0]const u8) *GccJit.Context {
 
 /// Entrypoint to the compiler.
 pub fn main() !u8 {
-    const stderr = std.io.getStdErr().writer();
+    var stderr_buffer: [256]u8 = undefined;
+    var stderr_writer = std.fs.File.stderr().writer(&stderr_buffer);
+    const stderr = &stderr_writer.interface;
+    defer stderr.flush() catch {};
 
     var gpa = std.heap.GeneralPurposeAllocator(.{}){};
     defer _ = gpa.deinit();

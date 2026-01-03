@@ -293,307 +293,371 @@ pub const gcc_jit_context = opaque {
     /// It exists primarily for writing the library's own test suite.
     pub const enable_dump = gcc_jit_context_enable_dump;
 
-    pub usingnamespace if (options.abi_version >= 1) struct {
-        extern fn gcc_jit_context_add_command_line_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
+    /// Add an arbitrary gcc command-line option to the context.
+    /// The context takes a copy of the string, so the
+    /// (const char *) optname is not needed anymore after the call
+    /// returns.
+    ///
+    /// Note that only some options are likely to be meaningful; there is no
+    /// "frontend" within libgccjit, so typically only those affecting
+    /// optimization and code-generation are likely to be useful.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_1; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_command_line_option
+    pub const add_command_line_option =
+        if (options.abi_version >= 1)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, optname: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_context_add_command_line_option" },
+            )
+        else
+            @compileError("add_command_line_option is unavailable for ABI version 1");
 
-        /// Add an arbitrary gcc command-line option to the context.
-        /// The context takes a copy of the string, so the
-        /// (const char *) optname is not needed anymore after the call
-        /// returns.
-        ///
-        /// Note that only some options are likely to be meaningful; there is no
-        /// "frontend" within libgccjit, so typically only those affecting
-        /// optimization and code-generation are likely to be useful.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_1; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_command_line_option
-        pub const add_command_line_option = gcc_jit_context_add_command_line_option;
-    } else struct {};
+    /// By default, libgccjit will issue an error about unreachable blocks
+    /// within a function.
+    ///
+    /// This option can be used to disable that error.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_2; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
+    pub const set_bool_allow_unreachable_blocks =
+        if (options.abi_version >= 2)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, bool_value: c_int) callconv(.c) void,
+                .{ .name = "gcc_jit_context_set_bool_allow_unreachable_blocks" },
+            )
+        else
+            @compileError("set_bool_allow_unreachable_blocks is unavailable for ABI version 2");
 
-    pub usingnamespace if (options.abi_version >= 2) struct {
-        extern fn gcc_jit_context_set_bool_allow_unreachable_blocks(ctxt: *gcc_jit_context, bool_value: c_int) void;
+    /// Create a new gcc_jit_case instance for use in a switch statement.
+    /// min_value and max_value must be constants of integer type.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
+    pub const new_case =
+        if (options.abi_version >= 3)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) callconv(.c) ?*gcc_jit_case,
+                .{ .name = "gcc_jit_context_new_case" },
+            )
+        else
+            @compileError("new_case is unavailable for ABI version 3");
 
-        /// By default, libgccjit will issue an error about unreachable blocks
-        /// within a function.
-        ///
-        /// This option can be used to disable that error.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_2; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_allow_unreachable_blocks
-        pub const set_bool_allow_unreachable_blocks = gcc_jit_context_set_bool_allow_unreachable_blocks;
-    } else struct {};
+    /// Get the timer associated with a context (if any).
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
+    pub const get_timer =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context) callconv(.c) ?*gcc_jit_timer,
+                .{ .name = "gcc_jit_context_get_timer" },
+            )
+        else
+            @compileError("get_timer is unavailable for ABI version 4");
 
-    pub usingnamespace if (options.abi_version >= 3) struct {
-        extern fn gcc_jit_context_new_case(ctxt: *gcc_jit_context, min_value: *gcc_jit_rvalue, max_value: *gcc_jit_rvalue, dest_block: *gcc_jit_block) ?*gcc_jit_case;
+    /// Associate a gcc_jit_timer instance with a context.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
+    pub const set_timer =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, timer: *gcc_jit_timer) callconv(.c) void,
+                .{ .name = "gcc_jit_context_set_timer" },
+            )
+        else
+            @compileError("set_timer is unavailable for ABI version 4");
 
-        /// Create a new gcc_jit_case instance for use in a switch statement.
-        /// min_value and max_value must be constants of integer type.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
-        pub const new_case = gcc_jit_context_new_case;
-    } else struct {};
+    /// Implementation detail:
+    /// libgccjit internally generates assembler, and uses "driver" code
+    /// for converting it to other formats (e.g. shared libraries).
+    ///
+    /// By default, libgccjit will use an embedded copy of the driver
+    /// code.
+    ///
+    /// This option can be used to instead invoke an external driver executable
+    /// as a subprocess.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_5; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
+    pub const set_bool_use_external_driver =
+        if (options.abi_version >= 5)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, bool_value: c_int) callconv(.c) void,
+                .{ .name = "gcc_jit_context_set_bool_use_external_driver" },
+            )
+        else
+            @compileError("set_bool_use_external_driver is unavailable for ABI version 5");
 
-    pub usingnamespace if (options.abi_version >= 4) struct {
-        extern fn gcc_jit_context_get_timer(ctxt: *gcc_jit_context) ?*gcc_jit_timer;
-        extern fn gcc_jit_context_set_timer(ctxt: *gcc_jit_context, timer: *gcc_jit_timer) void;
+    /// Build a vector rvalue from an array of elements.
+    ///
+    /// "vec_type" should be a vector type, created using gcc_jit_type_get_vector.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_10; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector
+    pub const new_rvalue_from_vector =
+        if (options.abi_version >= 10)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_rvalue_from_vector" },
+            )
+        else
+            @compileError("new_rvalue_from_vector is unavailable for ABI version 10");
 
-        /// Get the timer associated with a context (if any).
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub const get_timer = gcc_jit_context_get_timer;
-        /// Associate a gcc_jit_timer instance with a context.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-        pub const set_timer = gcc_jit_context_set_timer;
-    } else struct {};
+    /// Add an arbitrary gcc driver option to the context.
+    /// The context takes a copy of the string, so the
+    /// (const char *) optname is not needed anymore after the call
+    /// returns.
+    ///
+    /// Note that only some options are likely to be meaningful; there is no
+    /// "frontend" within libgccjit, so typically only those affecting
+    /// assembler and linker are likely to be useful.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_11; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
+    pub const add_driver_option =
+        if (options.abi_version >= 11)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, optname: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_context_add_driver_option" },
+            )
+        else
+            @compileError("add_driver_option is unavailable for ABI version 11");
 
-    pub usingnamespace if (options.abi_version >= 5) struct {
-        extern fn gcc_jit_context_set_bool_use_external_driver(ctxt: *gcc_jit_context, bool_value: c_int) void;
+    /// Create a bit field, for use within a struct or union.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_12; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitfield
+    /// TODO type is int or bool, width should be positive, known size of type
+    pub const new_bitfield =
+        if (options.abi_version >= 12)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) callconv(.c) ?*gcc_jit_field,
+                .{ .name = "gcc_jit_context_new_bitfield" },
+            )
+        else
+            @compileError("new_bitfield is unavailable for ABI version 12");
 
-        /// Implementation detail:
-        /// libgccjit internally generates assembler, and uses "driver" code
-        /// for converting it to other formats (e.g. shared libraries).
-        ///
-        /// By default, libgccjit will use an embedded copy of the driver
-        /// code.
-        ///
-        /// This option can be used to instead invoke an external driver executable
-        /// as a subprocess.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_5; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_use_external_driver
-        pub const set_bool_use_external_driver = gcc_jit_context_set_bool_use_external_driver;
-    } else struct {};
+    /// Add "asm_stmts", a set of top-level asm statements, analogous to
+    /// those created by GCC's "basic" asm syntax in C at file scope.
+    pub const add_top_level_asm =
+        if (options.abi_version >= 15)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_context_add_top_level_asm" },
+            )
+        else
+            @compileError("add_top_level_asm is unavailable for ABI version 15");
 
-    pub usingnamespace if (options.abi_version >= 10) struct {
-        extern fn gcc_jit_context_new_rvalue_from_vector(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, vec_type: *gcc_jit_type, num_elements: usize, elements: [*]*gcc_jit_rvalue) ?*gcc_jit_rvalue;
+    /// Create a constructor for an array as an rvalue.
+    ///
+    /// Returns NULL on error.  `values` are copied and
+    /// do not have to outlive the context.
+    ///
+    /// `type` specifies what the constructor will build and has to be
+    /// an array.
+    ///
+    /// `num_values` specifies the number of elements in `values` and
+    /// it can't have more elements than the array type.
+    ///
+    /// Each value in `values` sets the corresponding value in the array.
+    /// If the array type itself has more elements than `values`, the
+    /// left-over elements will be zeroed.
+    ///
+    /// Each value in `values` need to be the same unqualified type as the
+    /// array type's element type.
+    ///
+    /// If `num_values` is 0, the `values` parameter will be
+    /// ignored and zero initialization will be used.
+    ///
+    /// Note that a string literal rvalue can't be used to construct a char
+    /// array.  It needs one rvalue for each char.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    /// #ifdef LIBGCCJIT_HAVE_CTORS
+    pub const new_array_constructor =
+        if (options.abi_version >= 19)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, values: [*]?*gcc_jit_rvalue) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_array_constructor" },
+            )
+        else
+            @compileError("new_array_constructor is unavailable for ABI version 19");
 
-        /// Build a vector rvalue from an array of elements.
-        ///
-        /// "vec_type" should be a vector type, created using gcc_jit_type_get_vector.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_10; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_rvalue_from_vector
-        pub const new_rvalue_from_vector = gcc_jit_context_new_rvalue_from_vector;
-    } else struct {};
+    /// Create a constructor for a struct as an rvalue.
+    ///
+    /// Returns NULL on error.  The two parameter arrays are copied and
+    /// do not have to outlive the context.
+    ///
+    /// `type` specifies what the constructor will build and has to be
+    /// a struct.
+    ///
+    /// `num_values` specifies the number of elements in `values`.
+    ///
+    /// `fields` need to have the same length as `values`, or be NULL.
+    ///
+    /// If `fields` is null, the values are applied in definition order.
+    ///
+    /// Otherwise, each field in `fields` specifies which field in the struct to
+    /// set to the corresponding value in `values`.  `fields` and `values`
+    /// are paired by index.
+    ///
+    /// Each value has to have the same unqualified type as the field
+    /// it is applied to.
+    ///
+    /// A NULL value element  in `values` is a shorthand for zero initialization
+    /// of the corresponding field.
+    ///
+    /// The fields in `fields` have to be in definition order, but there
+    /// can be gaps.  Any field in the struct that is not specified in
+    /// `fields` will be zeroed.
+    ///
+    /// The fields in `fields` need to be the same objects that were used
+    /// to create the struct.
+    ///
+    /// If `num_values` is 0, the array parameters will be
+    /// ignored and zero initialization will be used.
+    ///
+    /// The constructor rvalue can be used for assignment to locals.
+    /// It can be used to initialize global variables with
+    /// gcc_jit_global_set_initializer_rvalue.  It can also be used as a
+    /// temporary value for function calls and return values.
+    ///
+    /// The constructor can contain nested constructors.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    /// #ifdef LIBGCCJIT_HAVE_CTORS
+    pub const new_struct_constructor =
+        if (options.abi_version >= 19)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, fields: [*]?*gcc_jit_field, values: [*]?*gcc_jit_rvalue) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_struct_constructor" },
+            )
+        else
+            @compileError("new_struct_constructor is unavailable for ABI version 19");
 
-    pub usingnamespace if (options.abi_version >= 11) struct {
-        extern fn gcc_jit_context_add_driver_option(ctxt: *gcc_jit_context, optname: [*:0]const u8) void;
+    /// Create a constructor for a union as an rvalue.
+    ///
+    /// Returns NULL on error.
+    ///
+    /// `type` specifies what the constructor will build and has to be
+    /// an union.
+    ///
+    /// `field` specifies which field to set.  If it is NULL, the first
+    /// field in the union will be set.  `field` need to be the same
+    /// object that were used to create the union.
+    ///
+    /// `value` specifies what value to set the corresponding field to.
+    /// If `value` is NULL, zero initialization will be used.
+    ///
+    /// Each value has to have the same unqualified type as the field
+    /// it is applied to.
+    ///
+    /// `field` need to be the same objects that were used
+    /// to create the union.
+    ///
+    /// The constructor rvalue can be used for assignment to locals.
+    /// It can be used to initialize global variables with
+    /// gcc_jit_global_set_initializer_rvalue.  It can also be used as a
+    /// temporary value for function calls and return values.
+    ///
+    /// The constructor can contain nested constructors.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+    /// presence using:
+    /// #ifdef LIBGCCJIT_HAVE_CTORS
+    pub const new_union_constructor =
+        if (options.abi_version >= 19)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, field: ?*gcc_jit_field, value: ?*gcc_jit_rvalue) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_union_constructor" },
+            )
+        else
+            @compileError("new_union_constructor is unavailable for ABI version 19");
 
-        /// Add an arbitrary gcc driver option to the context.
-        /// The context takes a copy of the string, so the
-        /// (const char *) optname is not needed anymore after the call
-        /// returns.
-        ///
-        /// Note that only some options are likely to be meaningful; there is no
-        /// "frontend" within libgccjit, so typically only those affecting
-        /// assembler and linker are likely to be useful.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_11; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_add_driver_option
-        pub const add_driver_option = gcc_jit_context_add_driver_option;
-    } else struct {};
+    /// Reinterpret a value as another type.
+    ///
+    /// The types must be of the same size.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_21; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast
+    pub const new_bitcast =
+        if (options.abi_version >= 21)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_bitcast" },
+            )
+        else
+            @compileError("new_bitcast is unavailable for ABI version 21");
 
-    pub usingnamespace if (options.abi_version >= 12) struct {
-        extern fn gcc_jit_context_new_bitfield(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, width: c_int, name: [*:0]const u8) ?*gcc_jit_field;
+    /// By default, libgccjit will print errors to stderr.
+    ///
+    /// This option can be used to disable the printing.
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_23; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
+    pub const set_bool_print_errors_to_stderr =
+        if (options.abi_version >= 23)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, enabled: c_int) callconv(.c) void,
+                .{ .name = "gcc_jit_context_set_bool_print_errors_to_stderr" },
+            )
+        else
+            @compileError("set_bool_print_errors_to_stderr is unavailable for ABI version 23");
 
-        /// Create a bit field, for use within a struct or union.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_12; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitfield
-        /// TODO type is int or bool, width should be positive, known size of type
-        pub const new_bitfield = gcc_jit_context_new_bitfield;
-    } else struct {};
+    /// Generate an rvalue that is equal to the size of `type`.
+    /// The parameter `type` must be non-NULL.
+    ///
+    /// This is equivalent to this C code:
+    /// ```c
+    /// sizeof (type)
+    /// ```
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_27; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_sizeof
+    pub const new_sizeof =
+        if (options.abi_version >= 27)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, @"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_sizeof" },
+            )
+        else
+            @compileError("new_sizeof is unavailable for ABI version 27");
 
-    pub usingnamespace if (options.abi_version >= 15) struct {
-        extern fn gcc_jit_context_add_top_level_asm(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, asm_stmts: [*:0]const u8) void;
-
-        /// Add "asm_stmts", a set of top-level asm statements, analogous to
-        /// those created by GCC's "basic" asm syntax in C at file scope.
-        pub const add_top_level_asm = gcc_jit_context_add_top_level_asm;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 19) struct {
-        extern fn gcc_jit_context_new_array_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, values: [*]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-        extern fn gcc_jit_context_new_struct_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, num_values: usize, fields: [*]?*gcc_jit_field, values: [*]?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-        extern fn gcc_jit_context_new_union_constructor(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, @"type": *gcc_jit_type, field: ?*gcc_jit_field, value: ?*gcc_jit_rvalue) ?*gcc_jit_rvalue;
-
-        /// Create a constructor for an array as an rvalue.
-        ///
-        /// Returns NULL on error.  `values` are copied and
-        /// do not have to outlive the context.
-        ///
-        /// `type` specifies what the constructor will build and has to be
-        /// an array.
-        ///
-        /// `num_values` specifies the number of elements in `values` and
-        /// it can't have more elements than the array type.
-        ///
-        /// Each value in `values` sets the corresponding value in the array.
-        /// If the array type itself has more elements than `values`, the
-        /// left-over elements will be zeroed.
-        ///
-        /// Each value in `values` need to be the same unqualified type as the
-        /// array type's element type.
-        ///
-        /// If `num_values` is 0, the `values` parameter will be
-        /// ignored and zero initialization will be used.
-        ///
-        /// Note that a string literal rvalue can't be used to construct a char
-        /// array.  It needs one rvalue for each char.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
-        /// presence using:
-        /// #ifdef LIBGCCJIT_HAVE_CTORS
-        pub const new_array_constructor = gcc_jit_context_new_array_constructor;
-        /// Create a constructor for a struct as an rvalue.
-        ///
-        /// Returns NULL on error.  The two parameter arrays are copied and
-        /// do not have to outlive the context.
-        ///
-        /// `type` specifies what the constructor will build and has to be
-        /// a struct.
-        ///
-        /// `num_values` specifies the number of elements in `values`.
-        ///
-        /// `fields` need to have the same length as `values`, or be NULL.
-        ///
-        /// If `fields` is null, the values are applied in definition order.
-        ///
-        /// Otherwise, each field in `fields` specifies which field in the struct to
-        /// set to the corresponding value in `values`.  `fields` and `values`
-        /// are paired by index.
-        ///
-        /// Each value has to have the same unqualified type as the field
-        /// it is applied to.
-        ///
-        /// A NULL value element  in `values` is a shorthand for zero initialization
-        /// of the corresponding field.
-        ///
-        /// The fields in `fields` have to be in definition order, but there
-        /// can be gaps.  Any field in the struct that is not specified in
-        /// `fields` will be zeroed.
-        ///
-        /// The fields in `fields` need to be the same objects that were used
-        /// to create the struct.
-        ///
-        /// If `num_values` is 0, the array parameters will be
-        /// ignored and zero initialization will be used.
-        ///
-        /// The constructor rvalue can be used for assignment to locals.
-        /// It can be used to initialize global variables with
-        /// gcc_jit_global_set_initializer_rvalue.  It can also be used as a
-        /// temporary value for function calls and return values.
-        ///
-        /// The constructor can contain nested constructors.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
-        /// presence using:
-        /// #ifdef LIBGCCJIT_HAVE_CTORS
-        pub const new_struct_constructor = gcc_jit_context_new_struct_constructor;
-        /// Create a constructor for a union as an rvalue.
-        ///
-        /// Returns NULL on error.
-        ///
-        /// `type` specifies what the constructor will build and has to be
-        /// an union.
-        ///
-        /// `field` specifies which field to set.  If it is NULL, the first
-        /// field in the union will be set.  `field` need to be the same
-        /// object that were used to create the union.
-        ///
-        /// `value` specifies what value to set the corresponding field to.
-        /// If `value` is NULL, zero initialization will be used.
-        ///
-        /// Each value has to have the same unqualified type as the field
-        /// it is applied to.
-        ///
-        /// `field` need to be the same objects that were used
-        /// to create the union.
-        ///
-        /// The constructor rvalue can be used for assignment to locals.
-        /// It can be used to initialize global variables with
-        /// gcc_jit_global_set_initializer_rvalue.  It can also be used as a
-        /// temporary value for function calls and return values.
-        ///
-        /// The constructor can contain nested constructors.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
-        /// presence using:
-        /// #ifdef LIBGCCJIT_HAVE_CTORS
-        pub const new_union_constructor = gcc_jit_context_new_union_constructor;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 21) struct {
-        extern fn gcc_jit_context_new_bitcast(ctxt: *gcc_jit_context, loc: ?*gcc_jit_location, rvalue: *gcc_jit_rvalue, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
-        /// Reinterpret a value as another type.
-        ///
-        /// The types must be of the same size.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_21; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_bitcast
-        pub const new_bitcast = gcc_jit_context_new_bitcast;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 23) struct {
-        extern fn gcc_jit_context_set_bool_print_errors_to_stderr(ctxt: *gcc_jit_context, enabled: c_int) void;
-
-        /// By default, libgccjit will print errors to stderr.
-        ///
-        /// This option can be used to disable the printing.
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_23; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_set_bool_print_errors_to_stderr
-        pub const set_bool_print_errors_to_stderr = gcc_jit_context_set_bool_print_errors_to_stderr;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 27) struct {
-        extern fn gcc_jit_context_new_sizeof(ctxt: *gcc_jit_context, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
-
-        /// Generate an rvalue that is equal to the size of `type`.
-        /// The parameter `type` must be non-NULL.
-        ///
-        /// This is equivalent to this C code:
-        /// ```c
-        /// sizeof (type)
-        /// ```
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_27; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_sizeof
-        pub const new_sizeof = gcc_jit_context_new_sizeof;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 28) struct {
-        extern fn gcc_jit_context_new_alignof(ctxt: *gcc_jit_context, @"type": *gcc_jit_type) ?*gcc_jit_rvalue;
-
-        /// Generate an rvalue that is equal to the alignment of `type`.
-        /// The parameter `type` must be non-NULL.
-        ///
-        /// This is equivalent to this C code:
-        /// ```c
-        /// _Alignof (type)
-        /// ```
-        ///
-        /// This entrypoint was added in LIBGCCJIT_ABI_28; you can test for
-        /// its presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_alignof
-        pub const new_alignof = gcc_jit_context_new_alignof;
-    } else struct {};
+    /// Generate an rvalue that is equal to the alignment of `type`.
+    /// The parameter `type` must be non-NULL.
+    ///
+    /// This is equivalent to this C code:
+    /// ```c
+    /// _Alignof (type)
+    /// ```
+    ///
+    /// This entrypoint was added in LIBGCCJIT_ABI_28; you can test for
+    /// its presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_context_new_alignof
+    pub const new_alignof =
+        if (options.abi_version >= 28)
+            @extern(
+                *const fn (ctxt: *gcc_jit_context, @"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_context_new_alignof" },
+            )
+        else
+            @compileError("new_alignof is unavailable for ABI version 28");
 };
 
 /// A gcc_jit_result encapsulates the result of an in-memory compilation.
@@ -674,87 +738,148 @@ pub const gcc_jit_type = opaque {
     /// Given type "T", get type "volatile T".
     pub const get_volatile = gcc_jit_type_get_volatile;
 
-    pub usingnamespace if (options.abi_version >= 7) struct {
-        extern fn gcc_jit_type_get_aligned(@"type": *gcc_jit_type, alignment_in_bytes: usize) ?*gcc_jit_type;
+    /// Given type "T", get type:
+    ///
+    ///   T __attribute__ ((aligned (ALIGNMENT_IN_BYTES)))
+    ///
+    /// The alignment must be a power of two.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
+    pub const get_aligned =
+        if (options.abi_version >= 7)
+            @extern(
+                *const fn (@"type": *gcc_jit_type, alignment_in_bytes: usize) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_type_get_aligned" },
+            )
+        else
+            @compileError("get_aligned is unavailable for ABI version 7");
 
-        /// Given type "T", get type:
-        ///
-        ///   T __attribute__ ((aligned (ALIGNMENT_IN_BYTES)))
-        ///
-        /// The alignment must be a power of two.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
-        pub const get_aligned = gcc_jit_type_get_aligned;
-    } else struct {};
+    /// Given type "T", get type:
+    ///
+    ///   T  __attribute__ ((vector_size (sizeof(T) * num_units))
+    ///
+    /// T must be integral/floating point; num_units must be a power of two.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
+    pub const get_vector =
+        if (options.abi_version >= 8)
+            @extern(
+                *const fn (@"type": *gcc_jit_type, num_units: usize) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_type_get_vector" },
+            )
+        else
+            @compileError("get_vector is unavailable for ABI version 8");
 
-    pub usingnamespace if (options.abi_version >= 8) struct {
-        extern fn gcc_jit_type_get_vector(@"type": *gcc_jit_type, num_units: usize) ?*gcc_jit_type;
+    /// Get the element type of an array type or NULL if it's not an array.
+    pub const dyncast_array =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_type_dyncast_array" },
+            )
+        else
+            @compileError("dyncast_array is unavailable for ABI version 16");
 
-        /// Given type "T", get type:
-        ///
-        ///   T  __attribute__ ((vector_size (sizeof(T) * num_units))
-        ///
-        /// T must be integral/floating point; num_units must be a power of two.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_7; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_aligned
-        pub const get_vector = gcc_jit_type_get_vector;
-    } else struct {};
+    /// Return non-zero if the type is a bool.
+    pub const is_bool =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) c_int,
+                .{ .name = "gcc_jit_type_is_bool" },
+            )
+        else
+            @compileError("is_bool is unavailable for ABI version 16");
 
-    pub usingnamespace if (options.abi_version >= 16) struct {
-        extern fn gcc_jit_type_dyncast_array(@"type": *gcc_jit_type) ?*gcc_jit_type;
-        extern fn gcc_jit_type_is_bool(@"type": *gcc_jit_type) c_int;
-        extern fn gcc_jit_type_is_integral(@"type": *gcc_jit_type) c_int;
-        extern fn gcc_jit_type_is_pointer(@"type": *gcc_jit_type) ?*gcc_jit_type;
-        extern fn gcc_jit_type_is_struct(@"type": *gcc_jit_type) ?*gcc_jit_struct;
-        extern fn gcc_jit_type_dyncast_vector(@"type": *gcc_jit_type) ?*gcc_jit_vector_type;
-        extern fn gcc_jit_type_unqualified(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    /// Return non-zero if the type is an integral.
+    pub const is_integral =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) c_int,
+                .{ .name = "gcc_jit_type_is_integral" },
+            )
+        else
+            @compileError("is_integral is unavailable for ABI version 16");
 
-        extern fn gcc_jit_type_dyncast_function_ptr_type(@"type": *gcc_jit_type) ?*gcc_jit_function_type;
+    /// Return the type pointed by the pointer type or NULL if it's not a pointer.
+    pub const is_pointer =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_type_is_pointer" },
+            )
+        else
+            @compileError("is_pointer is unavailable for ABI version 16");
 
-        /// Get the element type of an array type or NULL if it's not an array.
-        pub const dyncast_array = gcc_jit_type_dyncast_array;
-        /// Return non-zero if the type is a bool.
-        pub const is_bool = gcc_jit_type_is_bool;
-        /// Return non-zero if the type is an integral.
-        pub const is_integral = gcc_jit_type_is_integral;
-        /// Return the type pointed by the pointer type or NULL if it's not a
-        /// pointer.
-        pub const is_pointer = gcc_jit_type_is_pointer;
-        /// Given a type, return a dynamic cast to a struct type or NULL.
-        pub const is_struct = gcc_jit_type_is_struct;
-        /// Given a type, return a dynamic cast to a vector type or NULL.
-        pub const dyncast_vector = gcc_jit_type_dyncast_vector;
-        /// Given a type, return the unqualified type, removing "const", "volatile"
-        /// and alignment qualifiers.
-        pub const unqualified = gcc_jit_type_unqualified;
+    /// Given a type, return a dynamic cast to a struct type or NULL.
+    pub const is_struct =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_struct,
+                .{ .name = "gcc_jit_type_is_struct" },
+            )
+        else
+            @compileError("is_struct is unavailable for ABI version 16");
 
-        /// Return the function type if it is one or NULL.
-        pub const dyncast_function_ptr_type = gcc_jit_type_dyncast_function_ptr_type;
-    } else struct {};
+    /// Given a type, return a dynamic cast to a vector type or NULL.
+    pub const dyncast_vector =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_vector_type,
+                .{ .name = "gcc_jit_type_dyncast_vector" },
+            )
+        else
+            @compileError("dyncast_vector is unavailable for ABI version 16");
 
-    pub usingnamespace if (options.abi_version >= 20) struct {
-        extern fn gcc_jit_type_get_size(@"type": *gcc_jit_type) isize;
+    /// Given a type, return the unqualified type, removing "const", "volatile"
+    /// and alignment qualifiers.
+    pub const unqualified =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_type_unqualified" },
+            )
+        else
+            @compileError("unqualified is unavailable for ABI version 16");
 
-        /// Given type "T", get its size.
-        /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
-        pub const get_size = gcc_jit_type_get_size;
-    } else struct {};
+    /// Return the function type if it is one or NULL.
+    pub const dyncast_function_ptr_type =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_function_type,
+                .{ .name = "gcc_jit_type_dyncast_function_ptr_type" },
+            )
+        else
+            @compileError("dyncast_function_ptr_type is unavailable for ABI version 16");
 
-    pub usingnamespace if (options.abi_version >= 25) struct {
-        extern fn gcc_jit_type_get_restrict(@"type": *gcc_jit_type) ?*gcc_jit_type;
+    /// Given type "T", get its size.
+    /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
+    pub const get_size =
+        if (options.abi_version >= 20)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) isize,
+                .{ .name = "gcc_jit_type_get_size" },
+            )
+        else
+            @compileError("get_size is unavailable for ABI version 20");
 
-        /// Given type "T", get type "restrict T".
-        /// This API entrypoint was added in LIBGCCJIT_ABI_25; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_restrict
-        pub const get_restrict = gcc_jit_type_get_restrict;
-    } else struct {};
+    /// Given type "T", get type "restrict T".
+    /// This API entrypoint was added in LIBGCCJIT_ABI_25; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_type_get_restrict
+    pub const get_restrict =
+        if (options.abi_version >= 25)
+            @extern(
+                *const fn (@"type": *gcc_jit_type) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_type_get_restrict" },
+            )
+        else
+            @compileError("get_restrict is unavailable for ABI version 25");
 };
 
 /// A gcc_jit_struct encapsulates a struct type, either one that we have
@@ -769,15 +894,25 @@ pub const gcc_jit_struct = opaque {
     /// This can only be called once on a given struct type.
     pub const set_fields = gcc_jit_struct_set_fields;
 
-    pub usingnamespace if (options.abi_version >= 16) struct {
-        extern fn gcc_jit_struct_get_field(struct_type: *gcc_jit_struct, index: usize) ?*gcc_jit_field;
-        extern fn gcc_jit_struct_get_field_count(struct_type: *gcc_jit_struct) usize;
+    /// Get a field by index. TODO struct fiels not null
+    pub const get_field =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (struct_type: *gcc_jit_struct, index: usize) callconv(.c) ?*gcc_jit_field,
+                .{ .name = "gcc_jit_struct_get_field" },
+            )
+        else
+            @compileError("get_field is unavailable for ABI version 16");
 
-        /// Get a field by index. TODO struct fiels not null
-        pub const get_field = gcc_jit_struct_get_field;
-        /// Get the number of fields.
-        pub const get_field_count = gcc_jit_struct_get_field_count;
-    } else struct {};
+    /// Get the number of fields.
+    pub const get_field_count =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (struct_type: *gcc_jit_struct) callconv(.c) usize,
+                .{ .name = "gcc_jit_struct_get_field_count" },
+            )
+        else
+            @compileError("get_field_count is unavailable for ABI version 16");
 };
 
 /// A gcc_jit_field encapsulates a field within a struct; it is used
@@ -818,72 +953,102 @@ pub const gcc_jit_function = opaque {
     /// TODO func kind should not be IMPORTED
     pub const new_local = gcc_jit_function_new_local;
 
-    pub usingnamespace if (options.abi_version >= 9) struct {
-        extern fn gcc_jit_function_get_address(@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) ?*gcc_jit_rvalue;
+    /// Get the address of a function as an rvalue, of function pointer
+    /// type.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_9; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_function_get_address
+    pub const get_address =
+        if (options.abi_version >= 9)
+            @extern(
+                *const fn (@"fn": *gcc_jit_function, loc: ?*gcc_jit_location) callconv(.c) ?*gcc_jit_rvalue,
+                .{ .name = "gcc_jit_function_get_address" },
+            )
+        else
+            @compileError("get_address is unavailable for ABI version 9");
 
-        /// Get the address of a function as an rvalue, of function pointer
-        /// type.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_9; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_function_get_address
-        pub const get_address = gcc_jit_function_get_address;
-    } else struct {};
+    /// Get the return type of a function.
+    pub const get_return_type =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (func: *gcc_jit_function) callconv(.c) ?*gcc_jit_type,
+                .{ .name = "gcc_jit_function_get_return_type" },
+            )
+        else
+            @compileError("get_return_type is unavailable for ABI version 16");
 
-    pub usingnamespace if (options.abi_version >= 16) struct {
-        extern fn gcc_jit_function_get_return_type(func: *gcc_jit_function) ?*gcc_jit_type;
-        extern fn gcc_jit_function_get_param_count(func: *gcc_jit_function) usize;
+    /// Get the number of params of a function.
+    pub const get_param_count =
+        if (options.abi_version >= 16)
+            @extern(
+                *const fn (func: *gcc_jit_function) callconv(.c) usize,
+                .{ .name = "gcc_jit_function_get_param_count" },
+            )
+        else
+            @compileError("get_param_count is unavailable for ABI version 16");
 
-        /// Get the return type of a function.
-        pub const get_return_type = gcc_jit_function_get_return_type;
-        /// Get the number of params of a function.
-        pub const get_param_count = gcc_jit_function_get_param_count;
-    } else struct {};
+    /// Add an attribute `attribute` to a function `func`.
+    ///
+    /// This is equivalent to the following code:
+    ///
+    /// ```c
+    /// __attribute__((always_inline))
+    /// ```
+    ///
+    /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+    pub const add_attribute =
+        if (options.abi_version >= 26)
+            @extern(
+                *const fn (func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type) callconv(.c) void,
+                .{ .name = "gcc_jit_function_add_attribute" },
+            )
+        else
+            @compileError("add_attribute is unavailable for ABI version 26");
 
-    pub usingnamespace if (options.abi_version >= 26) struct {
-        extern fn gcc_jit_function_add_attribute(func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type) void;
-        extern fn gcc_jit_function_add_string_attribute(func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type, value: [*:0]const u8) void;
-        extern fn gcc_jit_function_add_integer_array_attribute(func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type, value: [*]const c_int, length: usize) void;
+    /// Add a string attribute `attribute` with value `value` to a function `func`.
+    ///
+    /// This is equivalent to the following code:
+    ///
+    /// ```c
+    /// __attribute__ ((alias ("xxx")))
+    /// ```
+    ///
+    /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+    pub const add_string_attribute =
+        if (options.abi_version >= 26)
+            @extern(
+                *const fn (func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type, value: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_function_add_string_attribute" },
+            )
+        else
+            @compileError("add_string_attribute is unavailable for ABI version 26");
 
-        /// Add an attribute `attribute` to a function `func`.
-        ///
-        /// This is equivalent to the following code:
-        ///
-        /// ```c
-        /// __attribute__((always_inline))
-        /// ```
-        ///
-        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
-        pub const add_attribute = gcc_jit_function_add_attribute;
-        /// Add a string attribute `attribute` with value `value` to a function `func`.
-        ///
-        /// This is equivalent to the following code:
-        ///
-        /// ```c
-        /// __attribute__ ((alias ("xxx")))
-        /// ```
-        ///
-        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
-        pub const add_string_attribute = gcc_jit_function_add_string_attribute;
-        /// Add an attribute `attribute` with `length` integer values `value` to a
-        /// function `func`. The integer values must be the same as you would write
-        /// them in a C code.
-        ///
-        /// This is equivalent to the following code:
-        ///
-        /// ```c
-        /// __attribute__ ((nonnull (1, 2)))
-        /// ```
-        ///
-        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
-        pub const add_integer_array_attribute = gcc_jit_function_add_integer_array_attribute;
-    } else struct {};
+    /// Add an attribute `attribute` with `length` integer values `value` to a
+    /// function `func`. The integer values must be the same as you would write
+    /// them in a C code.
+    ///
+    /// This is equivalent to the following code:
+    ///
+    /// ```c
+    /// __attribute__ ((nonnull (1, 2)))
+    /// ```
+    ///
+    /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+    pub const add_integer_array_attribute =
+        if (options.abi_version >= 26)
+            @extern(
+                *const fn (func: *gcc_jit_function, attribute: gcc_jit_fn_attribute.Type, value: [*]const c_int, length: usize) callconv(.c) void,
+                .{ .name = "gcc_jit_function_add_integer_array_attribute" },
+            )
+        else
+            @compileError("add_integer_array_attribute is unavailable for ABI version 26");
 };
 
 /// A gcc_jit_block encapsulates a "basic block" of statements within a
@@ -986,64 +1151,77 @@ pub const gcc_jit_block = opaque {
     ///    return;
     pub const end_with_void_return = gcc_jit_block_end_with_void_return;
 
-    pub usingnamespace if (options.abi_version >= 3) struct {
-        extern fn gcc_jit_block_end_with_switch(block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: *gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) void;
+    /// Terminate a block by adding evalation of an rvalue, then performing
+    /// a multiway branch.
+    ///
+    ///  This is roughly equivalent to this C code:
+    ///
+    ///   switch (expr)
+    ///     {
+    ///     default:
+    ///   goto default_block;
+    ///
+    ///     case C0.min_value ... C0.max_value:
+    ///   goto C0.dest_block;
+    ///
+    ///     case C1.min_value ... C1.max_value:
+    ///   goto C1.dest_block;
+    ///
+    ///     ...etc...
+    ///
+    ///     case C[N - 1].min_value ... C[N - 1].max_value:
+    ///   goto C[N - 1].dest_block;
+    ///   }
+    ///
+    /// block, expr, default_block and cases must all be non-NULL.
+    ///
+    /// expr must be of the same integer type as all of the min_value
+    /// and max_value within the cases.
+    ///
+    /// num_cases must be >= 0.
+    ///
+    /// The ranges of the cases must not overlap (or have duplicate
+    /// values).
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
+    pub const end_with_switch =
+        if (options.abi_version >= 3)
+            @extern(
+                *const fn (block: *gcc_jit_block, loc: ?*gcc_jit_location, expr: *gcc_jit_rvalue, default_block: *gcc_jit_block, num_cases: c_int, cases: [*]*gcc_jit_case) callconv(.c) void,
+                .{ .name = "gcc_jit_block_end_with_switch" },
+            )
+        else
+            @compileError("end_with_switch is unavailable for ABI version 3");
 
-        /// Terminate a block by adding evalation of an rvalue, then performing
-        /// a multiway branch.
-        ///
-        ///  This is roughly equivalent to this C code:
-        ///
-        ///   switch (expr)
-        ///     {
-        ///     default:
-        ///   goto default_block;
-        ///
-        ///     case C0.min_value ... C0.max_value:
-        ///   goto C0.dest_block;
-        ///
-        ///     case C1.min_value ... C1.max_value:
-        ///   goto C1.dest_block;
-        ///
-        ///     ...etc...
-        ///
-        ///     case C[N - 1].min_value ... C[N - 1].max_value:
-        ///   goto C[N - 1].dest_block;
-        ///   }
-        ///
-        /// block, expr, default_block and cases must all be non-NULL.
-        ///
-        /// expr must be of the same integer type as all of the min_value
-        /// and max_value within the cases.
-        ///
-        /// num_cases must be >= 0.
-        ///
-        /// The ranges of the cases must not overlap (or have duplicate
-        /// values).
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_3; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_SWITCH_STATEMENTS
-        pub const end_with_switch = gcc_jit_block_end_with_switch;
-    } else struct {};
+    /// Create a gcc_jit_extended_asm for an extended asm statement
+    /// with no control flow (i.e. without the goto qualifier).
+    ///
+    /// The asm_template parameter  corresponds to the AssemblerTemplate
+    /// within C's extended asm syntax.  It must be non-NULL.
+    pub const add_extended_asm =
+        if (options.abi_version >= 15)
+            @extern(
+                *const fn (block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) callconv(.c) ?*gcc_jit_extended_asm,
+                .{ .name = "gcc_jit_block_add_extended_asm" },
+            )
+        else
+            @compileError("add_extended_asm is unavailable for ABI version 15");
 
-    pub usingnamespace if (options.abi_version >= 15) struct {
-        extern fn gcc_jit_block_add_extended_asm(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8) ?*gcc_jit_extended_asm;
-        extern fn gcc_jit_block_end_with_extended_asm_goto(block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) ?*gcc_jit_extended_asm;
-
-        /// Create a gcc_jit_extended_asm for an extended asm statement
-        /// with no control flow (i.e. without the goto qualifier).
-        ///
-        /// The asm_template parameter  corresponds to the AssemblerTemplate
-        /// within C's extended asm syntax.  It must be non-NULL.
-        pub const add_extended_asm = gcc_jit_block_add_extended_asm;
-        /// Create a gcc_jit_extended_asm for an extended asm statement
-        /// that may perform jumps, and use it to terminate the given block.
-        /// This is equivalent to the "goto" qualifier in C's extended asm
-        /// syntax.
-        /// TODO num_goto_blocks >= 0
-        pub const end_with_extended_asm_goto = gcc_jit_block_end_with_extended_asm_goto;
-    } else struct {};
+    /// Create a gcc_jit_extended_asm for an extended asm statement
+    /// that may perform jumps, and use it to terminate the given block.
+    /// This is equivalent to the "goto" qualifier in C's extended asm
+    /// syntax.
+    /// TODO num_goto_blocks >= 0
+    pub const end_with_extended_asm_goto =
+        if (options.abi_version >= 15)
+            @extern(
+                *const fn (block: *gcc_jit_block, loc: ?*gcc_jit_location, asm_template: [*:0]const u8, num_goto_blocks: c_int, goto_blocks: [*]*gcc_jit_block, fallthrough_block: ?*gcc_jit_block) callconv(.c) ?*gcc_jit_extended_asm,
+                .{ .name = "gcc_jit_block_end_with_extended_asm_goto" },
+            )
+        else
+            @compileError("end_with_extended_asm_goto is unavailable for ABI version 15");
 };
 
 /// A gcc_jit_rvalue is an expression within your code, with some type.
@@ -1072,16 +1250,19 @@ pub const gcc_jit_rvalue = opaque {
     ///   *(EXPR)
     pub const dereference = gcc_jit_rvalue_dereference;
 
-    pub usingnamespace if (options.abi_version >= 6) struct {
-        extern fn gcc_jit_rvalue_set_bool_require_tail_call(call: *gcc_jit_rvalue, require_tail_call: c_int) void;
-
-        /// Mark/clear a call as needing tail-call optimization.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_6; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_rvalue_set_bool_require_tail_call
-        pub const set_bool_require_tail_call = gcc_jit_rvalue_set_bool_require_tail_call;
-    } else struct {};
+    /// Mark/clear a call as needing tail-call optimization.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_6; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_rvalue_set_bool_require_tail_call
+    pub const set_bool_require_tail_call =
+        if (options.abi_version >= 6)
+            @extern(
+                *const fn (call: *gcc_jit_rvalue, require_tail_call: c_int) callconv(.c) void,
+                .{ .name = "gcc_jit_rvalue_set_bool_require_tail_call" },
+            )
+        else
+            @compileError("set_bool_require_tail_call is unavailable for ABI version 6");
 };
 
 /// A gcc_jit_lvalue is a storage location within your code (e.g. a
@@ -1110,72 +1291,94 @@ pub const gcc_jit_lvalue = opaque {
     /// in C.
     pub const get_address = gcc_jit_lvalue_get_address;
 
-    pub usingnamespace if (options.abi_version >= 17) struct {
-        extern fn gcc_jit_lvalue_set_tls_model(lvalue: *gcc_jit_lvalue, model: gcc_jit_tls_model.Type) void;
+    /// Set the thread-local storage model of a global variable
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_17; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model
+    /// TODO lvalue should be global
+    pub const set_tls_model =
+        if (options.abi_version >= 17)
+            @extern(
+                *const fn (lvalue: *gcc_jit_lvalue, model: gcc_jit_tls_model.Type) callconv(.c) void,
+                .{ .name = "gcc_jit_lvalue_set_tls_model" },
+            )
+        else
+            @compileError("set_tls_model is unavailable for ABI version 17");
 
-        /// Set the thread-local storage model of a global variable
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_17; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_tls_model
-        /// TODO lvalue should be global
-        pub const set_tls_model = gcc_jit_lvalue_set_tls_model;
-    } else struct {};
+    /// Set the link section of a global variable; analogous to:
+    ///   __attribute__((section(".section_name")))
+    /// in C.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_18; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section
+    /// TODO lvalue should be global? no checks in libgccjit.cc
+    pub const set_link_section =
+        if (options.abi_version >= 18)
+            @extern(
+                *const fn (lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_lvalue_set_link_section" },
+            )
+        else
+            @compileError("set_link_section is unavailable for ABI version 18");
 
-    pub usingnamespace if (options.abi_version >= 18) struct {
-        extern fn gcc_jit_lvalue_set_link_section(lvalue: ?*gcc_jit_lvalue, section_name: [*:0]const u8) void;
+    /// Make this variable a register variable and set its register name.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_22; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name
+    pub const set_register_name =
+        if (options.abi_version >= 22)
+            @extern(
+                *const fn (lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_lvalue_set_register_name" },
+            )
+        else
+            @compileError("set_register_name is unavailable for ABI version 22");
 
-        /// Set the link section of a global variable; analogous to:
-        ///   __attribute__((section(".section_name")))
-        /// in C.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_18; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_link_section
-        /// TODO lvalue should be global? no checks in libgccjit.cc
-        pub const set_link_section = gcc_jit_lvalue_set_link_section;
-    } else struct {};
+    /// Set the alignment of a variable.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
+    /// TODO bytes should be power of 2
+    pub const set_alignment =
+        if (options.abi_version >= 24)
+            @extern(
+                *const fn (lvalue: *gcc_jit_lvalue, bytes: c_uint) callconv(.c) void,
+                .{ .name = "gcc_jit_lvalue_set_alignment" },
+            )
+        else
+            @compileError("set_alignment is unavailable for ABI version 24");
 
-    pub usingnamespace if (options.abi_version >= 22) struct {
-        extern fn gcc_jit_lvalue_set_register_name(lvalue: *gcc_jit_lvalue, reg_name: [*:0]const u8) void;
+    /// Get the alignment of a variable.
+    ///
+    /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
+    pub const get_alignment =
+        if (options.abi_version >= 24)
+            @extern(
+                *const fn (lvalue: *gcc_jit_lvalue) callconv(.c) c_uint,
+                .{ .name = "gcc_jit_lvalue_get_alignment" },
+            )
+        else
+            @compileError("get_alignment is unavailable for ABI version 24");
 
-        /// Make this variable a register variable and set its register name.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_22; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_lvalue_set_register_name
-        pub const set_register_name = gcc_jit_lvalue_set_register_name;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 24) struct {
-        extern fn gcc_jit_lvalue_set_alignment(lvalue: *gcc_jit_lvalue, bytes: c_uint) void;
-        extern fn gcc_jit_lvalue_get_alignment(lvalue: *gcc_jit_lvalue) c_uint;
-
-        /// Set the alignment of a variable.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
-        /// TODO bytes should be power of 2
-        pub const set_alignment = gcc_jit_lvalue_set_alignment;
-        /// Get the alignment of a variable.
-        ///
-        /// This API entrypoint was added in LIBGCCJIT_ABI_24; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_ALIGNMENT
-        pub const get_alignment = gcc_jit_lvalue_get_alignment;
-    } else struct {};
-
-    pub usingnamespace if (options.abi_version >= 26) struct {
-        extern fn gcc_jit_lvalue_add_string_attribute(variable: *gcc_jit_lvalue, attribute: gcc_jit_variable_attribute.Type, value: [*:0]const u8) void;
-
-        /// Add an attribute `attribute` with value `value` to a variable `variable`.
-        ///
-        /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
-        /// presence using
-        ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
-        pub const add_string_attribute = gcc_jit_lvalue_add_string_attribute;
-    } else struct {};
+    /// Add an attribute `attribute` with value `value` to a variable `variable`.
+    ///
+    /// This API entrypoint was added in `LIBGCCJIT_ABI_26`; you can test for its
+    /// presence using
+    ///   #ifdef LIBGCCJIT_HAVE_ATTRIBUTES
+    pub const add_string_attribute =
+        if (options.abi_version >= 26)
+            @extern(
+                *const fn (variable: *gcc_jit_lvalue, attribute: gcc_jit_variable_attribute.Type, value: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_lvalue_add_string_attribute" },
+            )
+        else
+            @compileError("add_string_attribute is unavailable for ABI version 26");
 };
 
 /// A gcc_jit_param is a function parameter, used when creating a
@@ -1346,29 +1549,27 @@ pub const gcc_jit_types = struct {
     /// TODO
     pub const COMPLEX_LONG_DOUBLE: Type = 22;
 
-    pub usingnamespace if (options.abi_version >= 20) struct {
-        /// TODO
-        pub const UINT8_T: gcc_jit_types.Type = 23;
-        /// TODO
-        pub const UINT16_T: gcc_jit_types.Type = 24;
-        /// TODO
-        pub const UINT32_T: gcc_jit_types.Type = 25;
-        /// TODO
-        pub const UINT64_T: gcc_jit_types.Type = 26;
-        /// TODO
-        pub const UINT128_T: gcc_jit_types.Type = 27;
+    /// TODO
+    pub const UINT8_T: Type = if (options.abi_version >= 20) 23 else @compileError("UINT8_T is unavailable for ABI version 20");
+    /// TODO
+    pub const UINT16_T: Type = if (options.abi_version >= 20) 24 else @compileError("UINT16_T is unavailable for ABI version 20");
+    /// TODO
+    pub const UINT32_T: Type = if (options.abi_version >= 20) 25 else @compileError("UINT32_T is unavailable for ABI version 20");
+    /// TODO
+    pub const UINT64_T: Type = if (options.abi_version >= 20) 26 else @compileError("UINT64_T is unavailable for ABI version 20");
+    /// TODO
+    pub const UINT128_T: Type = if (options.abi_version >= 20) 27 else @compileError("UINT128_T is unavailable for ABI version 20");
 
-        /// TODO
-        pub const INT8_T: gcc_jit_types.Type = 28;
-        /// TODO
-        pub const INT16_T: gcc_jit_types.Type = 29;
-        /// TODO
-        pub const INT32_T: gcc_jit_types.Type = 30;
-        /// TODO
-        pub const INT64_T: gcc_jit_types.Type = 31;
-        /// TODO
-        pub const INT128_T: gcc_jit_types.Type = 32;
-    } else struct {};
+    /// TODO
+    pub const INT8_T: Type = if (options.abi_version >= 20) 28 else @compileError("INT8_T is unavailable for ABI version 20");
+    /// TODO
+    pub const INT16_T: Type = if (options.abi_version >= 20) 29 else @compileError("INT16_T is unavailable for ABI version 20");
+    /// TODO
+    pub const INT32_T: Type = if (options.abi_version >= 20) 30 else @compileError("INT32_T is unavailable for ABI version 20");
+    /// TODO
+    pub const INT64_T: Type = if (options.abi_version >= 20) 31 else @compileError("INT64_T is unavailable for ABI version 20");
+    /// TODO
+    pub const INT128_T: Type = if (options.abi_version >= 20) 32 else @compileError("INT128_T is unavailable for ABI version 20");
 };
 
 /// Kinds of function.
@@ -1556,50 +1757,116 @@ pub const gcc_jit_timer = if (options.abi_version >= 4) opaque {
     /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-    pub const new = gcc_jit_timer_new;
+    pub const new =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn () callconv(.c) ?*gcc_jit_timer,
+                .{ .name = "gcc_jit_timer_new" },
+            )
+        else
+            @compileError("new is unavailable for ABI version 4");
+
     /// Release a gcc_jit_timer instance.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-    pub const release = gcc_jit_timer_release;
+    pub const release =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn (timer: *gcc_jit_timer) callconv(.c) void,
+                .{ .name = "gcc_jit_timer_release" },
+            )
+        else
+            @compileError("release is unavailable for ABI version 4");
+
     /// Push the given item onto the timing stack.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-    pub const push = gcc_jit_timer_push;
+    pub const push =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn (timer: *gcc_jit_timer, item_name: [*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_timer_push" },
+            )
+        else
+            @compileError("push is unavailable for ABI version 4");
+
     /// Pop the top item from the timing stack.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-    pub const pop = gcc_jit_timer_pop;
+    pub const pop =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn (timer: *gcc_jit_timer, item_name: ?[*:0]const u8) callconv(.c) void,
+                .{ .name = "gcc_jit_timer_pop" },
+            )
+        else
+            @compileError("pop is unavailable for ABI version 4");
+
     /// Print timing information to the given stream about activity since
     /// the timer was started.
     ///
     /// This API entrypoint was added in LIBGCCJIT_ABI_4; you can test for its
     /// presence using
     ///   #ifdef LIBGCCJIT_HAVE_TIMING_API
-    pub const print = gcc_jit_timer_print;
+    pub const print =
+        if (options.abi_version >= 4)
+            @extern(
+                *const fn (timer: *gcc_jit_timer, f_out: *std.c.FILE) callconv(.c) void,
+                .{ .name = "gcc_jit_timer_print" },
+            )
+        else
+            @compileError("print is unavailable for ABI version 4");
 } else opaque {};
 
-pub usingnamespace if (options.abi_version >= 13) struct {
-    pub extern fn gcc_jit_version_major() c_int;
-    pub extern fn gcc_jit_version_minor() c_int;
-    pub extern fn gcc_jit_version_patchlevel() c_int;
-} else struct {};
+// ABI version 13
+pub const version_major =
+    if (options.abi_version >= 13)
+        @extern(
+            *const fn () callconv(.c) c_int,
+            .{ .name = "gcc_jit_version_major" },
+        )
+    else
+        @compileError("version_major is unavailable for ABI version 13");
 
-pub usingnamespace if (options.abi_version >= 14) struct {
-    /// Set an initial value for a global, which must be an array of
-    /// integral type.  Return the global itself.
-    ///
-    /// This API entrypoint was added in LIBGCCJIT_ABI_14; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_gcc_jit_global_set_initializer
-    /// TODO global should be global
-    pub extern fn gcc_jit_global_set_initializer(global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) ?*gcc_jit_lvalue;
-} else struct {};
+pub const version_minor =
+    if (options.abi_version >= 13)
+        @extern(
+            *const fn () callconv(.c) c_int,
+            .{ .name = "gcc_jit_version_minor" },
+        )
+    else
+        @compileError("version_minor is unavailable for ABI version 13");
+
+pub const version_patchlevel =
+    if (options.abi_version >= 13)
+        @extern(
+            *const fn () callconv(.c) c_int,
+            .{ .name = "gcc_jit_version_patchlevel" },
+        )
+    else
+        @compileError("version_patchlevel is unavailable for ABI version 13");
+
+/// Set an initial value for a global, which must be an array of
+/// integral type.  Return the global itself.
+///
+/// This API entrypoint was added in LIBGCCJIT_ABI_14; you can test for its
+/// presence using
+///   #ifdef LIBGCCJIT_HAVE_gcc_jit_global_set_initializer
+/// TODO global should be global
+pub const global_set_initializer =
+    if (options.abi_version >= 14)
+        @extern(
+            *const fn (global: *gcc_jit_lvalue, blob: *const anyopaque, num_bytes: usize) callconv(.c) ?*gcc_jit_lvalue,
+            .{ .name = "gcc_jit_global_set_initializer" },
+        )
+    else
+        @compileError("global_set_initializer is unavailable for ABI version 14");
 
 /// A gcc_jit_extended_asm represents an assembly language statement,
 /// analogous to an extended "asm" statement in GCC's C front-end: a series
@@ -1661,34 +1928,44 @@ pub const gcc_jit_vector_type = if (options.abi_version >= 16) opaque {
     pub const get_element_type = gcc_jit_vector_type_get_element_type;
 } else opaque {};
 
-pub usingnamespace if (options.abi_version >= 19) struct {
-    /// Set the initial value of a global of any type with an rvalue.
-    ///
-    /// The rvalue needs to be a constant expression, e.g. no function calls.
-    ///
-    /// The global can't have the 'kind' GCC_JIT_GLOBAL_IMPORTED.
-    ///
-    /// Use together with gcc_jit_context_new_constructor () to
-    /// initialize structs, unions and arrays.
-    ///
-    /// On success, returns the 'global' parameter unchanged.  Otherwise, NULL.
-    ///
-    /// 'values' is copied and does not have to outlive the context.
-    ///
-    /// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
-    /// presence using:
-    ///   #ifdef LIBGCCJIT_HAVE_CTORS
-    /// TODO global->getContext() != null
-    pub extern fn gcc_jit_global_set_initializer_rvalue(global: *gcc_jit_lvalue, init_value: *gcc_jit_rvalue) ?*gcc_jit_lvalue;
-} else struct {};
+/// Set the initial value of a global of any type with an rvalue.
+///
+/// The rvalue needs to be a constant expression, e.g. no function calls.
+///
+/// The global can't have the 'kind' GCC_JIT_GLOBAL_IMPORTED.
+///
+/// Use together with gcc_jit_context_new_constructor () to
+/// initialize structs, unions and arrays.
+///
+/// On success, returns the 'global' parameter unchanged.  Otherwise, NULL.
+///
+/// 'values' is copied and does not have to outlive the context.
+///
+/// This entrypoint was added in LIBGCCJIT_ABI_19; you can test for its
+/// presence using:
+///   #ifdef LIBGCCJIT_HAVE_CTORS
+/// TODO global->getContext() != null
+pub const global_set_initializer_rvalue =
+    if (options.abi_version >= 19)
+        @extern(
+            *const fn (global: *gcc_jit_lvalue, init_value: *gcc_jit_rvalue) callconv(.c) ?*gcc_jit_lvalue,
+            .{ .name = "gcc_jit_global_set_initializer_rvalue" },
+        )
+    else
+        @compileError("global_set_initializer_rvalue is unavailable for ABI version 19");
 
-pub usingnamespace if (options.abi_version >= 20) struct {
-    /// Given types LTYPE and RTYPE, return non-zero if they are compatible.
-    /// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
-    /// presence using
-    ///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
-    pub extern fn gcc_jit_compatible_types(ltype: *gcc_jit_type, rtype: *gcc_jit_type) c_int;
-} else struct {};
+/// Given types LTYPE and RTYPE, return non-zero if they are compatible.
+/// This API entrypoint was added in LIBGCCJIT_ABI_20; you can test for its
+/// presence using
+///   #ifdef LIBGCCJIT_HAVE_SIZED_INTEGERS
+pub const compatible_types =
+    if (options.abi_version >= 20)
+        @extern(
+            *const fn (ltype: *gcc_jit_type, rtype: *gcc_jit_type) callconv(.c) c_int,
+            .{ .name = "gcc_jit_compatible_types" },
+        )
+    else
+        @compileError("compatible_types is unavailable for ABI version 20");
 
 /// Function attributes.
 pub const gcc_jit_fn_attribute = if (options.abi_version >= 26) struct {

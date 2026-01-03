@@ -63,7 +63,10 @@ fn create_code(ctxt: *GccJit.Context) void {
 }
 
 pub fn main() !u8 {
-    const stderr = std.io.getStdErr().writer();
+    var stderr_buffer: [256]u8 = undefined;
+    var stderr_writer = std.fs.File.stderr().writer(&stderr_buffer);
+    const stderr = &stderr_writer.interface;
+    defer stderr.flush() catch {};
 
     // Get a "context" object for working with the library.
     const ctxt = GccJit.Context.acquire() catch {
@@ -87,7 +90,7 @@ pub fn main() !u8 {
     defer result.release();
 
     // Extract the generated code from "result".
-    const fn_type = *const fn ([*:0]const u8) callconv(.C) void;
+    const fn_type = *const fn ([*:0]const u8) callconv(.c) void;
     const greet: fn_type = @ptrCast(result.getCode("greet") catch {
         try stderr.writeAll("NULL greet");
         return 1;

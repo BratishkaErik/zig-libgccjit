@@ -46,7 +46,7 @@ fn create_code(ctxt: *GccJit.Context) void {
     // }
 
     // C-in-Zig form:
-    // fn loop_test(n: c_int) callconv(.C) c_int {
+    // fn loop_test(n: c_int) callconv(.c) c_int {
     //     var i: c_int = 0;
     //     var sum: c_int = 0;
     //     while (i < n) : (i += 1) {
@@ -94,8 +94,15 @@ fn create_code(ctxt: *GccJit.Context) void {
 }
 
 pub fn main() !u8 {
-    const stdout = std.io.getStdOut().writer();
-    const stderr = std.io.getStdErr().writer();
+    var stdout_buffer: [256]u8 = undefined;
+    var stdout_writer = std.fs.File.stdout().writer(&stdout_buffer);
+    const stdout = &stdout_writer.interface;
+    defer stdout.flush() catch {};
+
+    var stderr_buffer: [256]u8 = undefined;
+    var stderr_writer = std.fs.File.stderr().writer(&stderr_buffer);
+    const stderr = &stderr_writer.interface;
+    defer stderr.flush() catch {};
 
     // Get a "context" object for working with the library.
     const ctxt: *GccJit.Context = GccJit.Context.acquire() catch {
@@ -119,7 +126,7 @@ pub fn main() !u8 {
     defer result.release();
 
     // Extract the generated code from "result".
-    const loop_test_fn_type = *const fn (c_int) callconv(.C) c_int;
+    const loop_test_fn_type = *const fn (c_int) callconv(.c) c_int;
     const loop_test: loop_test_fn_type = @ptrCast(result.getCode("loop_test") catch {
         try stderr.writeAll("NULL loop_test");
         return 0;

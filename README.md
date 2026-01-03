@@ -12,7 +12,7 @@ This library contains wrapper (in [src/wrapper.zig](src/wrapper.zig)) and raw bi
 
 Raw bindings and wrapper covers ABI versions 0 to 28.
 
-Currently tested with Zig `0.14.0`.
+Currently tested with Zig `0.15.0`.
 
 ## Adding to your project
 

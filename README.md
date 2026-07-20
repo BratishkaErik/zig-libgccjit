@@ -3,143 +3,142 @@ SPDX-FileCopyrightText: 2023 Eric Joldasov
 
 SPDX-License-Identifier: CC0-1.0
 -->
+<!--
+style: Google Developer Documentation Style Guide
+reason: Toolchain integration library for systems programmers — dense technical reference, parameter tables, zero narrative overhead.
+doc-type: reference
+audience: Systems programmers integrating JIT compilation or AOT code generation into Zig projects.
+-->
 
 # zig-libgccjit — wrapper and bindings for libgccjit.h
 
 ## Description
 
-This library contains wrapper (in [src/wrapper.zig](src/wrapper.zig)) and raw bindings (in [src/bindings.zig](src/bindings.zig)) for "gccjit" library, specifically C API "libgccjit.h".
+[wrapper] and [raw-bindings] for the libgccjit C API (`libgccjit.h`), covering
+ABI versions 0–28. Tested with Zig 0.15.0.
 
-Raw bindings and wrapper covers ABI versions 0 to 28.
+## Prerequisites
 
-Currently tested with Zig `0.15.0`.
+Install `libgccjit` (dev headers and shared library) from your system package
+manager or [GCC upstream].
 
-## Adding to your project
+> [!NOTE]
+> libgccjit is often installed to a non-standard path. Use `--search-prefix`
+> or `addLibraryPath` in `build.zig` to point the linker to the correct
+> directory.
 
-### Dependency
+## Quick Start
 
-First you need to add this project to your build.zig.zon:
+Add the dependency to `build.zig.zon`:
+
 ```sh
 zig fetch --save 'git+https://git.sr.ht/~bratishkaerik/zig-libgccjit#main'
 ```
 
-Then import dependency in your build.zig:
+Import and expose the module in `build.zig`:
+
 ```zig
 const dep_zig_libgccjit = b.dependency("zig_libgccjit", .{
     .target = target,
     .optimize = optimize,
 });
-```
-
-> NOTE:
-> You would probably also need to add search path for your
-> project, because `gccjit` is usually found in non-standard location.
-> You can add it from `build.zig`, or command-line using `--search-prefix`:
-```zig
-const mod_gccjit = ...; // See in sections below
-const gcc_path: std.Build.LazyPath = .{ .cwd_relative = "/usr/lib/gcc/x86_64-pc-linux-gnu/14/" };
-mod_gccjit.addLibraryPath(gcc_path);
-```
-
-### Wrapper module
-
-```zig
-const mod_gccjit_wrapper = dep_zig_libgccjit.module("wrapper");
-
-// ...
-// You can replace "gccjit" here with any name that you want to
-// use in your "@import" statement.
-main_mod.addImport("gccjit", mod_gccjit_wrapper);
+const mod_gccjit = dep_zig_libgccjit.module("wrapper");
+main_mod.addImport("gccjit", mod_gccjit);
 ```
 
 In your program:
+
 ```zig
 const gccjit = @import("gccjit");
-_ = try gccjit.Context.acquire();
+const ctx = try gccjit.Context.acquire();
+defer ctx.release();
+// … compose and compile
 ```
 
-### Raw bindings module
+## Module Reference
+
+### `wrapper` — idiomatic Zig API
+
+Every `gcc_jit_*` opaque pointer becomes a Zig type with method receivers, error
+unions instead of nullable returns, and comptime enums for options. Import via
+any name you choose, then call directly:
 
 ```zig
-const mod_gccjit_raw_bindings = dep_zig_libgccjit.module("raw_bindings");
+const gccjit = @import("gccjit");
 
-// ...
-main_mod.addImport("gccjit_raw", mod_gccjit_raw_bindings);
+const ctx = try gccjit.Context.acquire();
+defer ctx.release();
+
+const result = try ctx.compile();
+const code = try result.getCode(gccjit.OutputKind.compiledObject);
 ```
 
-In your program:
+Key types: `Context`, `Result`, `Object`, `Location`, `Type`, `Field`, `Struct`,
+`Function`, `Block`, `RValue`, `LValue`, `Param`, `Case`, `Timer`, `ExtAsm`.
+Each carries `toC()` / `fromC()` for direct interop with the raw ABI when
+needed.
+
+### `raw_bindings` — direct C ABI
+
+One-to-one `extern fn` declarations for every function in `libgccjit.h`. Each
+returns nullable pointers — use `orelse` to handle failures.
+
 ```zig
 const c = @import("gccjit_raw");
-_ = c.gcc_jit_context.acquire();
+
+const ctx = c.gcc_jit_context_acquire() orelse return error.NullContext;
+defer c.gcc_jit_context_release(ctx);
 ```
 
-## Configuring dependency
+> [!TIP]
+> Prefer `wrapper` unless you need fine-grained ABI control or are porting
+> existing C code line-by-line.
 
-To change ABI version (`LIBGCCJIT_ABI_VERSION` from official docs),
-you can pass `abi_version` parameter to `b.dependency` call:
-(by default it's equal to 0, for maximum compatibility):
+## Configuration
+
+### `abi_version`
+
+Selects `LIBGCCJIT_ABI_VERSION`. Higher values expose more API surface; lower
+values maximize compatibility with older libgccjit installations. Using a
+function gated behind an unselected version produces a compile-time error.
+
+- **Type:** `u32` — **Default:** `0` — **Range:** 0–28
+
 ```zig
-const dep_zig_libgccjit = b.dependency("zig-libgccjit", .{
+const dep = b.dependency("zig_libgccjit", .{
     .target = target,
     .optimize = optimize,
-    // Might be a bug in Zig?
     .abi_version = @as(u32, 24),
 });
 ```
 
-# Examples
+## Examples
 
-For example of usage see subfolders in [examples/](examples/) folder.
+- [official_tutorial_part_1] — Hello World (`greet`)
+- [official_tutorial_part_2] — Trivial function (`sq`)
+- [official_tutorial_part_3] — Loops and variables
+- [official_tutorial_part_4] — JIT-compiled toy VM
+- [official_tutorial_part_5] — AOT brainf compiler for the "brainf" language
 
-# License
+Each example is a standalone Zig package with its own `build.zig` and
+`build.zig.zon`. Source inputs reside in each part's `compiler_input/`
+subdirectory.
 
-This project is licensed using [REUSE standard](https://reuse.software/).
-See [LICENSES/](LICENSES/) sub-directory and copyright notices in files.
+## License
 
-**IANAL. Following text is not a legal advice, it is only my thoughts and understanding of process** after asking questions in #gnu channel and browsing links from [GNU GPL FAQ links](#gnu-gpl-faq-links) section:
+Licensed under the [REUSE standard]. See [LICENSES/] and copyright notices in
+individual files. Source code (`src/`) is GPL-3.0-or-later; build and config
+files are CC0-1.0.
 
-## Commentary
-
-As of 2023-04-15 "zig-libgccjit" is licensed under "GNU GPL version 3 or later",
-same as "libgccjit.h", because I thought that latter is considered to be derivative work from former.
-
-### My understanding of licensing of programs that uses "libgccjit" library with or without this library
-
-Suppose that you have some compiler that contains two backends: self-hosted and "libgccjit".
-
-Suppose that you have some build option "use-backend" which has following options:
- * (1) Enable and compile only self-hosted backend (fully omit "libgccjit" backend from final binary).
- * (2) Enable and compile only "libgccjit" backend (fully omit self-hosted backend from final binary).
- * (3) Enable and compile both backends.
-
-I think that all options requires your project to be licensed under GPL-compatible license, but see below:
-
-Given the nature of Zig's compilation process (lazy compilation + comptime logic),
-I think that options (2) and (3) requires your final binary to be distributed not just under GPL-compatible license, but "GNU GPL version 3 or later",
-since binary will be considered "derivative work" of "libgccjit" (and this library, if you are using this).
-
-BUT if you **fully omit** "libgccjit" library (and this library, if you are using this) from your program by using option (1),
-final binary can be distributed under your license, not neccessarily under "GNU GPL version 3 or later"
-because your binary in this scenario is not a derivative work.
-
-### GNU GPL FAQ links
-
-[What does the GPL say about translating some code to a different programming language?](https://www.gnu.org/licenses/gpl-faq.html#TranslateCode)
-> Under copyright law, translation of a work is considered a kind of modification. Therefore, what the GPL says about modified versions applies also to translated versions. The translation is covered by the copyright on the original program.
-
-> If the original program carries a free license, that license gives permission to translate it. How you can use and license the translated program is determined by that license. If the original program is licensed under certain versions of the GNU GPL, the translated program must be covered by the same versions of the GNU GPL.
-
-[If a library is released under the GPL (not the LGPL), does that mean that any software which uses it has to be under the GPL or a GPL-compatible license?](https://www.gnu.org/licenses/gpl-faq.html#IfLibraryIsGPL)
-> Yes, because the program actually links to the library. As such, the terms of the GPL apply to the entire combination. The software modules that link with the library may be under various GPL compatible licenses, but the work as a whole must be licensed under the GPL. See also: [What does it mean to say a license is “compatible with the GPL”](https://www.gnu.org/licenses/gpl-faq.html#WhatDoesCompatMean)?
-
-[When is a program and its plug-ins considered a single combined program?](https://www.gnu.org/licenses/gpl-faq.html#GPLPlugins)
-> It depends on how the main program invokes its plug-ins. If the main program uses fork and exec to invoke plug-ins, and they establish intimate communication by sharing complex data structures, or shipping complex data structures back and forth, that can make them one single combined program. A main program that uses simple fork and exec to invoke plug-ins and does not establish intimate communication between them results in the plug-ins being a separate program.
-
-> If the main program dynamically links plug-ins, and they make function calls to each other and share data structures, we believe they form a single combined program, which must be treated as an extension of both the main program and the plug-ins. If the main program dynamically links plug-ins, but the communication between them is limited to invoking the ‘main’ function of the plug-in with some options and waiting for it to return, that is a borderline case.
-
-> Using shared memory to communicate with complex data structures is pretty much equivalent to dynamic linking.
-
-[If I write a plug-in to use with a GPL-covered program, what requirements does that impose on the licenses I can use for distributing my plug-in?](https://www.gnu.org/licenses/gpl-faq.html#GPLAndPlugins)
-> Please see this question [for determining when plug-ins and a main program are considered a single combined program and when they are considered separate works](https://www.gnu.org/licenses/gpl-faq.html#GPLPlugins).
-
-> If the main program and the plugins are a single combined program then this means you must license the plug-in under the GPL or a GPL-compatible free software license and distribute it with source code in a GPL-compliant way. A main program that is separate from its plug-ins makes no requirements for the plug-ins.
+[GCC upstream]:         https://gcc.gnu.org/
+[LICENSES/]:            LICENSES/
+[official_tutorial_part_1]: examples/official_tutorial_part_1/
+[official_tutorial_part_2]: examples/official_tutorial_part_2/
+[official_tutorial_part_3]: examples/official_tutorial_part_3/
+[official_tutorial_part_4]: examples/official_tutorial_part_4/
+[official_tutorial_part_5]: examples/official_tutorial_part_5/
+[raw-bindings]:         src/bindings.zig
+[REUSE standard]:       https://reuse.software/
+[src/bindings.zig]:     src/bindings.zig
+[src/wrapper.zig]:      src/wrapper.zig
+[wrapper]:              src/wrapper.zig
